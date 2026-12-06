@@ -1,0 +1,18 @@
+# Small default instance.
+instancesDirectory = output;
+fileNamePrefix = small;
+fileNameExtension = dat;
+numInstances = 1;
+
+minN = 6;
+maxN = 6;
+minL = 2;
+maxL = 2;
+minU = 5;
+maxU = 5;
+
+minProfit = 1;
+maxProfit = 10;
+minEnergy = 1;
+maxEnergy = 10;
+feasibleProfitPercent = 90;
