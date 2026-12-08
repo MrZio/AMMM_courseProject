@@ -58,6 +58,14 @@ subject to {
 // You can run an execute block if needed.
 
 execute {
+    var sizes = new Array(5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000);
+    var labels = new Array("1min", "1min", "3min", "6min", "10min", "14min", "19min", "26min");
+    var solName = "solution_N" + N;
+    for (var k = 0; k < 8; k++) {
+        if (sizes[k] == N)
+            solName = "CPLEX_" + labels[k] + "_N" + N;
+    }
+    var solFile = new IloOplOutputFile(solName + ".sol");
     var i = 1;
     var onPeriods = 0;
     var runs = 0;
@@ -76,6 +84,7 @@ execute {
                 i++;
             }
 
+            solFile.writeln(start, " ", i - 1);
             if (N <= 1000)
                 writeln(start, " ", i - 1);
         } else {
@@ -87,4 +96,6 @@ execute {
     writeln("ON runs: ", runs);
     writeln("Profit: ", totalProfit, " (minimum ", T, ")");
     writeln("Energy: ", totalEnergy);
+    solFile.close();
+    writeln("Solution written to ", solName, ".sol");
 }
