@@ -1,41 +1,9 @@
 """
-AMMM Course Project
 Local search (VND) for the machine ON/OFF scheduling problem.
+Builds a solution with the greedy, then improves it with five neighborhoods:
+N0 Trim, N1 Shift, N2 Resize, N3 Relocate, N4 Exchange.
 
-Usage:
-    python LocalSearch.py <instance.dat> [<output.sol>] [--time SEC] [--seed S] [--k K] [--verbose]
-
-Runs the greedy constructive algorithm (Greedy.py), then improves it with local search.
-The code follows the structure of solvers/localSearch.py of the AMMM Lab Heuristics template:
-    Move                a change of one run: old run -> new run (None = removed)
-    LocalSearch         evaluateNeighbor(), exploreXxx() for every neighbourhood,
-                        exploreNeighborhood(), solve(solution=..., startTime=..., endTime=...)
-
-Solution (see Greedy.py): sorted list of runs (a, b) with L <= b - a + 1 <= U and
-a_{k+1} >= b_k + 2. Zone of run k: [lo_k, hi_k] with lo_k = b_{k-1} + 2 (or 1) and
-hi_k = a_{k+1} - 2 (or N); a run that stays inside its zone keeps one OFF period
-from its neighbours.
-
-A neighbour with energy change dE and profit change dP is improving iff
-    profit + dP >= T  and  (dE < 0  or  (dE == 0 and dP > 0)).
-
-Neighbourhoods (VND order), in the notation of the slides (remove a set A of
-elements of the solution, add a set B of elements not in the solution):
-    N0 Trim    : |A| = 1, |B| = 0 (remove run k) or a run is replaced by a shorter part
-                 of itself: [a, b] -> [a + d, b] or [a, b - d] (length >= L).
-                 Best improvement over all runs: the move that saves the most energy.
-    N1 Shift   : [a, b] -> [a + d, b + d] inside its zone.
-    N2 Resize  : [a, b] -> [a', b'] inside its zone, a - U <= a', b' <= b + U, L <= b' - a' + 1 <= U.
-    N3 Relocate: remove run r and insert the block [s, e] (L..U long) with minimum energy
-                 such that P(s, e) >= T - (profit - P_r); just remove r if profit - P_r >= T.
-    N4 Exchange: shrink (or remove) run i and extend run j (|i - j| <= K) at the same time.
-
-N0 follows the template: one exploration returns the best neighbour of the whole
-neighbourhood (best improvement). For N1..N4 one exploration is a sweep: the runs are
-visited in random order and, for each run, its best improving move is applied to the
-solution. exploreXxx() returns True if the solution improved.
-VND: if N_k improves, go back to N0, otherwise go to N_{k+1}.
-Stop when N4 does not improve or when the time limit is reached.
+Usage: python LocalSearch.py <instance.dat> [<output.sol>] [--time SEC] [--seed S] [--k K] [--verbose]
 """
 
 import argparse
@@ -48,7 +16,7 @@ from Greedy import Instance, Solver_Greedy, _Solver
 
 
 # ---------------------------------------------------------------------------
-# Move: replace run `old` by run `new` (new = None: the run is removed)
+# Move: replace run `old` by run `new` (new = None means the run is removed)
 # ---------------------------------------------------------------------------
 class Move(object):
     def __init__(self, old, new):
@@ -60,20 +28,20 @@ class Move(object):
 
 
 # ---------------------------------------------------------------------------
-# LocalSearch  (like solvers/localSearch.py)
+# LocalSearch
 # ---------------------------------------------------------------------------
 class LocalSearch(_Solver):
     def __init__(self, config, instance):
-        self.K = getattr(config, "k", 3)                 # max distance |i - j| in Exchange
+        self.K = getattr(config, "k", 3)                 # Exchange pairs runs at most K positions apart
         super().__init__(config, None)                   # no log header for the local search
         self.instance = instance
         self.rng = Random(0)
         self.endTime = None
-        self.stats = {}
+        self.stats = {}                                  # improving sweeps per neighborhood
 
     # ----- evaluation -----
     def evaluateNeighbor(self, moves):
-        """(dE, dP) of applying the moves."""
+        """Energy change and profit change (dE, dP) if the moves are applied."""
         inst = self.instance
         dE = dP = 0
         for move in moves:
@@ -86,13 +54,16 @@ class LocalSearch(_Solver):
 
     @staticmethod
     def isImproving(dE, dP, slack):
+        """A move is accepted if the profit stays >= T (it loses at most `slack`) and the
+        energy goes down, or stays equal with more profit."""
         return dP >= -slack and (dE < 0 or (dE == 0 and dP > 0))
 
     def timeOut(self):
         return perf_counter() >= self.endTime
 
-    # ----- moves of one run k -----
+    # ----- possible new versions of run k, one generator per neighborhood -----
     def shiftMoves(self, solution, k):
+        """Same length, moved left or right inside its zone."""
         a, b = solution.runs[k]
         lo, hi = solution.zone(k)
         n = b - a + 1
@@ -101,6 +72,7 @@ class LocalSearch(_Solver):
                 yield (s, s + n - 1)
 
     def resizeMoves(self, solution, k):
+        """Any run L..U long inside its zone, within U periods of the current run."""
         L, U = self.instance.L, self.instance.U
         a, b = solution.runs[k]
         lo, hi = solution.zone(k)
@@ -111,7 +83,7 @@ class LocalSearch(_Solver):
                     yield (s, e)
 
     def shrinkMoves(self, solution, k):
-        """Sub-runs of run k (length >= L), and None (= remove run k)."""
+        """None (remove run k), or any part of run k that is at least L long."""
         L = self.instance.L
         a, b = solution.runs[k]
         yield None
@@ -121,7 +93,7 @@ class LocalSearch(_Solver):
                     yield (s, e)
 
     def growMoves(self, solution, k):
-        """Longer versions of run k inside its zone (length <= U)."""
+        """Longer versions of run k inside its zone (at most U long)."""
         U = self.instance.U
         a, b = solution.runs[k]
         lo, hi = solution.zone(k)
@@ -131,8 +103,8 @@ class LocalSearch(_Solver):
                     yield (s, e)
 
     def trimMoves(self, solution, k):
-        """None (= remove run k), and run k without d periods at its left / right end
-        (length stays >= L)."""
+        """None (remove run k), or run k without d periods at its left or right end
+        (it stays at least L long)."""
         L = self.instance.L
         a, b = solution.runs[k]
         yield None
@@ -140,10 +112,11 @@ class LocalSearch(_Solver):
             yield (a + d, b)
             yield (a, b - d)
 
-    # ----- N0: trim (best improvement over the whole neighbourhood) -----
+    # ----- N0 Trim: turn OFF the profit in excess -----
     def exploreTrim(self, solution):
-        slack = solution.profit - self.instance.T
-        best, bestKey = None, None                        # (k, new)
+        """Among all runs, applies the single trim that saves the most energy (best improvement)."""
+        slack = solution.profit - self.instance.T        # profit we can still lose and stay >= T
+        best, bestKey = None, None                        # best = (run index, new run)
         for k, run in enumerate(solution.runs):
             for new in self.trimMoves(solution, k):
                 dE, dP = self.evaluateNeighbor([Move(run, new)])
@@ -158,8 +131,10 @@ class LocalSearch(_Solver):
             solution.replaceRun(k, new)
         return True
 
-    # ----- N1 / N2: change one run -----
+    # ----- N1 Shift / N2 Resize: change one run at a time -----
     def exploreOneRun(self, solution, moves):
+        """Visits the runs in random order and applies, for each run, its best improving move.
+        Returns True if the solution improved."""
         improved = False
         order = list(solution.runs)
         self.rng.shuffle(order)
@@ -167,7 +142,7 @@ class LocalSearch(_Solver):
             if self.timeOut():
                 break
             k = solution.indexOfRun(run)
-            if k < 0:
+            if k < 0:                                    # run already changed in this sweep
                 continue
             slack = solution.profit - self.instance.T
             best, bestKey = None, None
@@ -186,16 +161,17 @@ class LocalSearch(_Solver):
     def exploreResize(self, solution):
         return self.exploreOneRun(solution, self.resizeMoves)
 
-    # ----- N3: relocate -----
+    # ----- N3 Relocate: move a run to the cheapest free place -----
     def getFreeBlocks(self, solution):
-        """All blocks [s, e] (L..U long, P > 0) inside the free zones, sorted by profit,
-        and suf[i] = index of the block with minimum energy among blocks[i:]."""
+        """All segments (blocks) [s, e] (L..U long, with profit) that fit in the free space
+        between runs, sorted by profit. suf[i] = position of the cheapest (least energy) segment
+        among blocks[i:], so "the cheapest segment with profit >= X" is found with one binary search."""
         inst = self.instance
         L, U = inst.L, inst.U
         runs = solution.runs
         blocks = []
         for k in range(len(runs) + 1):
-            lo = runs[k - 1][1] + 2 if k > 0 else 1
+            lo = runs[k - 1][1] + 2 if k > 0 else 1         # free space between run k-1 and run k
             hi = runs[k][0] - 2 if k < len(runs) else inst.N
             for s in range(lo, hi - L + 2):
                 for e in range(s + L - 1, min(s + U - 1, hi) + 1):
@@ -213,7 +189,7 @@ class LocalSearch(_Solver):
         return blocks, keys, suf
 
     def blockFits(self, solution, s, e, ignore=None):
-        """True if periods s-1 .. e+1 are OFF (periods of run `ignore` count as OFF)."""
+        """True if periods s-1 .. e+1 are OFF (the periods of run `ignore` count as OFF)."""
         x = solution.x
         for i in range(max(s - 1, 1), min(e + 1, self.instance.N) + 1):
             if x[i] and not (ignore and ignore[0] <= i <= ignore[1]):
@@ -221,6 +197,8 @@ class LocalSearch(_Solver):
         return True
 
     def exploreRelocate(self, solution):
+        """For each run (random order): remove it and put back the cheapest segment (block) that still
+        gives enough profit, if this saves energy. Returns True if the solution improved."""
         inst = self.instance
         L, U, T = inst.L, inst.U, inst.T
         blocks, keys, suf = self.getFreeBlocks(solution)
@@ -235,21 +213,21 @@ class LocalSearch(_Solver):
                 continue
             a, b = run
             Pr, Er = inst.getProfit(a, b), inst.getEnergy(a, b)
-            need = T - (solution.profit - Pr)
-            if need <= 0:                            # removing the run is enough
+            need = T - (solution.profit - Pr)            # profit the new segment must give
+            if need <= 0:                                # the run is not needed: just remove it
                 if Er > 0:
                     solution.removeRun(k)
                     improved = True
                 continue
 
-            cand = None                              # (E, -P, s, e)
-            # (a) cheapest free block with P >= need (blocks computed at the start of the sweep)
+            cand = None                                  # best segment found: (E, -P, s, e)
+            # (a) cheapest free segment with profit >= need (list built at the start of the sweep)
             i = bisect_left(keys, need)
             if i < len(blocks):
                 p, en, s, e = blocks[suf[i]]
                 if self.blockFits(solution, s, e, ignore=run):
                     cand = (en, -p, s, e)
-            # (b) blocks in the zone freed by the run (overlapping [a - 1, b + 1])
+            # (b) segments in the space freed by the run itself (overlapping [a - 1, b + 1])
             lo, hi = solution.zone(k)
             for s in range(max(lo, a - U), min(b + 1, hi) + 1):
                 for e in range(max(s + L - 1, a - 1), min(s + U - 1, hi) + 1):
@@ -269,10 +247,12 @@ class LocalSearch(_Solver):
                 improved = True
         return improved
 
-    # ----- N4: exchange -----
+    # ----- N4 Exchange: shrink one run and extend a nearby one -----
     def exploreExchange(self, solution):
-        """Extensions of run j are sorted by dP with suffix minima of (dE, -dP), so the
-        best partner of each shrink of run i is found with a binary search."""
+        """For each run i (random order): shrink or remove it and, at the same time, extend a
+        run j at most K positions away, so the lost profit is recovered with less energy.
+        To be fast, the extensions of run j are sorted by profit, so the best partner for
+        each shrink of run i is found with a binary search. Returns True if the solution improved."""
         improved = False
         order = list(solution.runs)
         self.rng.shuffle(order)
@@ -282,15 +262,17 @@ class LocalSearch(_Solver):
             i = solution.indexOfRun(run)
             if i < 0:
                 continue
+            # all ways to shrink run i, with their energy and profit change
             shrinks = []
             for new in self.shrinkMoves(solution, i):
                 dE, dP = self.evaluateNeighbor([Move(run, new)])
                 shrinks.append((new, dE, dP))
             slack = solution.profit - self.instance.T
-            best = None                              # (dE, -dP, j, new_i, new_j)
+            best = None                                  # (dE, -dP, j, new run i, new run j)
             for j in range(max(0, i - self.K), min(len(solution.runs), i + self.K + 1)):
                 if j == i:
                     continue
+                # all ways to extend run j, sorted by profit gained
                 rj = solution.runs[j]
                 grows = []
                 for new in self.growMoves(solution, j):
@@ -300,6 +282,7 @@ class LocalSearch(_Solver):
                     continue
                 grows.sort()
                 gkeys = [g[0] for g in grows]
+                # suf[t] = best extension (least energy) among those with profit >= gkeys[t]
                 suf = [0] * len(grows)
                 m = -1
                 for t in range(len(grows) - 1, -1, -1):
@@ -307,7 +290,8 @@ class LocalSearch(_Solver):
                         m = t
                     suf[t] = m
                 for newI, dEi, dPi in shrinks:
-                    t = bisect_left(gkeys, -slack - dPi)        # need dPi + dPj >= -slack
+                    # the extension must recover enough profit: dPi + dPj >= -slack
+                    t = bisect_left(gkeys, -slack - dPi)
                     if t == len(grows):
                         continue
                     dPj, dEj, newJ = grows[suf[t]]
@@ -316,7 +300,7 @@ class LocalSearch(_Solver):
                         best = (dE, -dP, j, newI, newJ)
             if best is not None:
                 _, _, j, newI, newJ = best
-                solution.replaceRun(j, newJ)                    # index i is not changed by this
+                solution.replaceRun(j, newJ)             # changing run j first keeps index i valid
                 if newI is None:
                     solution.removeRun(i)
                 else:
@@ -333,8 +317,10 @@ class LocalSearch(_Solver):
         else: return self.exploreExchange(solution)
 
     def solve(self, **kwargs):
-        """kwargs: solution (from a construction), endTime (perf_counter time),
-        rng (random.Random, shared with GRASP). Returns the improved solution."""
+        """VND: try the neighborhoods in order N0..N4. When one improves the solution, start
+        again from N0; stop when none improves or the time is over.
+        kwargs: solution (from a construction), endTime (perf_counter time),
+        rng (random generator, shared with GRASP). Returns the improved solution."""
         initialSolution = kwargs.get("solution", None)
         if initialSolution is None or not initialSolution.isFeasible():
             return initialSolution
@@ -350,7 +336,7 @@ class LocalSearch(_Solver):
                 self.stats[names[k]] = self.stats.get(names[k], 0) + 1
                 k = 0                                            # improved: back to N0
             else:
-                k += 1                                           # next neighbourhood
+                k += 1                                           # no improvement: next neighborhood
         return incumbent
 
 
