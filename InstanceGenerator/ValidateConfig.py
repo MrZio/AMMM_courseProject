@@ -59,6 +59,9 @@ class ValidateConfig(object):
                 'feasibleProfitPercent has to be between 1 and 100.'
             )
 
+        if hasattr(data, 'seed') and not isinstance(data.seed, int):
+            raise AMMMException('seed has to be an integer.')
+
         hasPeriods = hasattr(data, 'periods')
         hasTargets = hasattr(data, 'targetMinutes')
         if hasPeriods != hasTargets:

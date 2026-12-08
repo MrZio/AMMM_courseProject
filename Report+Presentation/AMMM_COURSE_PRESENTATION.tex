@@ -11,6 +11,11 @@
 \usepackage{tikz}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.16}
+% colours of the methods in the plots (soft palette: salmon red, green, periwinkle blue)
+\definecolor{PlotGreedy}{RGB}{238,92,92}   % salmon red
+\definecolor{PlotLS}{RGB}{76,187,92}       % soft green
+\definecolor{PlotGRASP}{RGB}{98,98,230}    % periwinkle blue
+
 \usetikzlibrary{arrows.meta, positioning, decorations.pathreplacing, shapes.geometric, calc, backgrounds}
 
 % Clean modern theme
@@ -278,7 +283,7 @@
 \end{column}
 \end{columns}
 \end{frame}
-\begin{frame}{Local Search: VND}
+\begin{frame}{Local Search: Variable Depth Search (VDS)}
 \begin{columns}[c]
 \begin{column}{0.50\textwidth}
 \begin{tikzpicture}\node[codebox,text width=6.5cm,font=\scriptsize]{$k\gets 0$\\
@@ -408,7 +413,7 @@
 \smallskip\footnotesize Better: less energy, then more profit
 \end{column}
 \begin{column}{0.48\textwidth}\centering
-\begin{tikzpicture}\node[codebox] (a) at (0,0) {Randomized construction};\node[codebox] (b) at (0,-1.3) {Local search (VND)};\node[codebox] (c) at (0,-2.6) {Update best};
+\begin{tikzpicture}\node[codebox] (a) at (0,0) {Randomized construction};\node[codebox] (b) at (0,-1.3) {Local search (VDS)};\node[codebox] (c) at (0,-2.6) {Update best};
 \draw[-{Stealth},thick] (a)--(b);\draw[-{Stealth},thick] (b)--(c);\draw[-{Stealth},thick] (c.west) -- ++(-1.2,0) |- (a.west);\end{tikzpicture}
 \end{column}
 \end{columns}
@@ -425,7 +430,20 @@
 \end{frame}
 \begin{frame}{Tuning of $\alpha$ (60 s, 5 instances, 3 seeds)}
 \centering\scriptsize
-\begin{tikzpicture}\begin{axis}[width=0.8\textwidth,height=5cm,symbolic x coords={0,0.001,0.002,0.005,0.01,0.02,0.03,0.05,0.1,0.2},xtick=data,xlabel={$\alpha$},ylabel={Mean gap (\%)},tick label style={font=\scriptsize},label style={font=\scriptsize}]\addplot[blue,mark=*] coordinates {(0,0.0484)(0.001,0.0303)(0.002,0.0116)(0.005,0.0362)(0.01,0.1337)(0.02,0.3812)(0.03,0.5744)(0.05,0.8758)(0.1,1.6219)(0.2,2.3690)};\end{axis}\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[ybar,bar width=12pt,width=0.85\textwidth,height=5cm,axis lines*=left,
+  symbolic x coords={0,0.001,0.002,0.005,0.01,0.02,0.03,0.05,0.1,0.2},
+  xtick={0,0.001,0.002,0.005,0.01,0.02,0.03,0.05,0.1,0.2},
+  enlarge x limits=0.07,ymode=log,log origin=infty,ymin=0.001,ymax=10,tick align=outside,
+  log ticks with fixed point,xlabel={$\alpha$},ylabel={Mean gap (\%, log scale)},
+  nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=3]{\pgfplotspointmeta}},
+  point meta=rawy,nodes near coords style={font=\tiny},
+  tick label style={font=\scriptsize},label style={font=\scriptsize}]
+\addplot[fill=PlotGRASP!65,draw=PlotGRASP!80!black,bar shift=0pt] coordinates
+  {(0,0.0484)(0.001,0.0303)(0.005,0.0362)(0.01,0.1337)(0.02,0.3812)(0.03,0.5744)(0.05,0.8758)(0.1,1.6219)(0.2,2.3690)};
+\addplot[fill=PlotGreedy!75,draw=PlotGreedy!80!black,bar shift=0pt] coordinates {(0.002,0.0116)};
+\end{axis}
+\end{tikzpicture}
 
 Best: $\alpha=0.002$ (mean gap 0.0116\%), better than $\alpha=0$ in 12 of 15 paired runs
 \end{frame}
@@ -449,22 +467,22 @@ $N$ & Energy & Lower bound & MIP gap (\%) & Time (s) \\
 \end{frame}
 \begin{frame}{Solution Quality}
 \centering\scriptsize
-\begin{tikzpicture}\begin{axis}[width=0.7\textwidth,height=5.8cm,xlabel={$N$ (thousands)},ylabel={Gap to lower bound (\%)},legend pos=outer north east,legend style={font=\scriptsize},tick label style={font=\scriptsize},label style={font=\scriptsize}]
-\addplot[black,mark=*] coordinates {(5,0.763)(10,0.134)(15,0.180)(20,0.029)(25,0.160)(30,0.093)(35,0.103)(40,0.056)};\addlegendentry{CPLEX}
-\addplot[red,mark=square*] coordinates {(5,0.352)(10,0.343)(15,0.312)(20,0.362)(25,0.349)(30,0.365)(35,0.346)(40,0.407)};\addlegendentry{Greedy}
-\addplot[orange,mark=triangle*] coordinates {(5,0.352)(10,0.340)(15,0.306)(20,0.359)(25,0.349)(30,0.361)(35,0.339)(40,0.394)};\addlegendentry{Greedy+LS}
-\addplot[blue,mark=diamond*] coordinates {(5,0.249)(10,0.270)(15,0.269)(20,0.306)(25,0.316)(30,0.338)(35,0.333)(40,0.378)};\addlegendentry{GRASP}
+\begin{tikzpicture}\begin{axis}[width=0.7\textwidth,height=5.8cm,axis lines*=left,xmin=0,xmax=45,xtick={0,5,...,45},tick align=outside,ymin=0,ymax=0.8,ytick={0,0.2,...,0.8},xlabel={$N$ (thousands)},ylabel={Gap to lower bound (\%)},legend pos=outer north east,legend style={font=\scriptsize,draw=none},tick label style={font=\scriptsize},label style={font=\scriptsize}]
+\addplot[black,thick,mark=*,mark size=1.8pt] coordinates {(5,0.763)(10,0.134)(15,0.180)(20,0.029)(25,0.160)(30,0.093)(35,0.103)(40,0.056)};\addlegendentry{CPLEX}
+\addplot[PlotGreedy,thick,mark=square,mark size=2.5pt] coordinates {(5,0.352)(10,0.343)(15,0.312)(20,0.362)(25,0.349)(30,0.365)(35,0.346)(40,0.407)};\addlegendentry{Greedy}
+\addplot[PlotLS,thick,dashed,mark=triangle*,mark size=2.2pt,mark options={solid}] coordinates {(5,0.352)(10,0.340)(15,0.306)(20,0.359)(25,0.349)(30,0.361)(35,0.339)(40,0.394)};\addlegendentry{Greedy+LS}
+\addplot[PlotGRASP,thick,mark=diamond*,mark size=2.5pt] coordinates {(5,0.249)(10,0.270)(15,0.269)(20,0.306)(25,0.316)(30,0.338)(35,0.333)(40,0.378)};\addlegendentry{GRASP}
 \end{axis}\end{tikzpicture}
 
 Gap $=100(E-LB)/LB$
 \end{frame}
 \begin{frame}{Computation Time}
 \centering\scriptsize
-\begin{tikzpicture}\begin{axis}[width=0.7\textwidth,height=5.8cm,xlabel={$N$ (thousands)},ylabel={Time (s)},legend pos=outer north east,legend style={font=\scriptsize},tick label style={font=\scriptsize},label style={font=\scriptsize},ymode=log]
-\addplot[black,mark=*] coordinates {(5,7.05)(10,58.92)(15,153.45)(20,171.75)(25,352.00)(30,678.06)(35,1375.17)(40,789.89)};\addlegendentry{CPLEX}
-\addplot[red,mark=square*] coordinates {(5,0.073)(10,0.239)(15,0.517)(20,0.900)(25,1.355)(30,1.953)(35,2.763)(40,3.760)};\addlegendentry{Greedy}
-\addplot[orange,mark=triangle*] coordinates {(5,0.186)(10,0.647)(15,1.169)(20,1.759)(25,1.906)(30,3.219)(35,4.588)(40,5.475)};\addlegendentry{Greedy+LS}
-\addplot[blue,mark=diamond*] coordinates {(5,30)(10,60)(15,90)(20,120)(25,150)(30,180)(35,210)(40,240)};\addlegendentry{GRASP}
+\begin{tikzpicture}\begin{axis}[width=0.7\textwidth,height=5.8cm,axis lines*=left,xmin=0,xmax=45,xtick={0,5,...,45},tick align=outside,ymin=0.01,ymax=10000,xlabel={$N$ (thousands)},ylabel={Time (s)},legend pos=outer north east,legend style={font=\scriptsize,draw=none},tick label style={font=\scriptsize},label style={font=\scriptsize},ymode=log]
+\addplot[black,thick,mark=*,mark size=1.8pt] coordinates {(5,7.05)(10,58.92)(15,153.45)(20,171.75)(25,352.00)(30,678.06)(35,1375.17)(40,789.89)};\addlegendentry{CPLEX}
+\addplot[PlotGreedy,thick,mark=square,mark size=2.5pt] coordinates {(5,0.073)(10,0.239)(15,0.517)(20,0.900)(25,1.355)(30,1.953)(35,2.763)(40,3.760)};\addlegendentry{Greedy}
+\addplot[PlotLS,thick,dashed,mark=triangle*,mark size=2.2pt,mark options={solid}] coordinates {(5,0.186)(10,0.647)(15,1.169)(20,1.759)(25,1.906)(30,3.219)(35,4.588)(40,5.475)};\addlegendentry{Greedy+LS}
+\addplot[PlotGRASP,thick,mark=diamond*,mark size=2.5pt] coordinates {(5,30)(10,60)(15,90)(20,120)(25,150)(30,180)(35,210)(40,240)};\addlegendentry{GRASP}
 \end{axis}\end{tikzpicture}
 
 GRASP: fixed budget of $60N/10000$ s

@@ -38,6 +38,12 @@ class InstanceGenerator(object):
         if not os.path.isdir(instancesDirectory):
             os.makedirs(instancesDirectory)
 
+        # Optional seed: with the same configuration and seed, the generator
+        # produces exactly the same instances (reproducibility).
+        seed = getattr(config, 'seed', None)
+        if seed is not None:
+            random.seed(seed)
+
         generatedPaths = []
         periods = getattr(config, 'periods', None)
         targetMinutes = getattr(config, 'targetMinutes', None)

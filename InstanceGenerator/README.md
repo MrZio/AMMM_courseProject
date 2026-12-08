@@ -45,6 +45,7 @@ The sample configuration files share the following parameters:
 | `minProfit`, `maxProfit` | Inclusive range of integer values assigned to each `P[i]`. |
 | `minEnergy`, `maxEnergy` | Inclusive range of integer values assigned to each `E[i]`. |
 | `feasibleProfitPercent` | Percentage of the profit of a known feasible schedule used to calculate the target profit `T` (from 1 to 100). |
+| `seed` (optional) | Integer seed of the random generator. With the same configuration and seed, the same instances are generated. |
 
 If both `periods` and `targetMinutes` are specified, the generator creates one instance for each combination of values. The `targetMinutes` value is used as a label in the filename. It does not set a CPLEX time limit or represent a guaranteed solution time.
 
