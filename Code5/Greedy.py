@@ -1,46 +1,8 @@
 """
-AMMM Course Project
 Greedy constructive algorithm for the machine ON/OFF scheduling problem.
+Turns ON, step by step, the cheapest candidate until the profit reaches T.
 
-Usage:
-    python Greedy.py <instance.dat> [<output.sol>] [--verbose]
-
-The code follows the structure of the AMMM Lab Heuristics template:
-    Instance        problem data (N, L, U, T, P, E) and prefix sums        (problem/instance.py)
-    Candidate       a segment [s, e] of OFF periods that can be turned ON   (Assignment in problem/solution.py)
-    CandidateTable  data of ALL possible segments, computed once (numpy)
-    Solution        x[1..N], profit, energy, runs; feasibility checks       (problem/solution.py)
-    _Solver         time measure and log lines                              (solver.py)
-    Solver_Greedy   construction(): take the best candidate until profit >= T
-                                                                            (solvers/solver_Greedy.py)
-The same Instance / Solution are used by LocalSearch.py and GRASP.py.
-
-Problem
--------
-x[i] = 1 if the machine is ON in period i. Every maximal ON run has length in [L, U],
-the machine is OFF before period 1 and after period N, total profit >= T,
-minimise total energy.
-
-Candidates
-----------
-A candidate is a segment [s, e] of OFF periods that we turn ON. It merges with the
-ON run that ends at s-1 and with the ON run that starts at e+1. It is feasible iff
-the merged run has length in [L, U]. One rule covers: opening a new run, extending
-a run to the left / right, and joining two runs.
-
-Greedy cost (minimised), with R = T - profit the profit still needed:
-    q(s, e) = E(s, e) / min(P(s, e), R)
-Segments with P(s, e) = 0 are never candidates.
-
-Why numpy: in the lab template findFeasibleAssignments() builds a Python list of
-Assignment objects. Here there are N * U possible segments (more than 10^6 for the
-large instances), so the costs of all segments are kept in numpy arrays and
-findFeasibleCandidates() returns a vector q (q = inf for segments that are not
-candidates). Only the chosen candidate becomes a Candidate object.
-
-The construction stops as soon as profit >= T (solution function). Removing the
-profit in excess (turning OFF whole runs or the ends of runs) is not part of the
-greedy: it is neighbourhood N0 of the local search (LocalSearch.py).
+Usage: python Greedy.py <instance.dat> [<output.sol>] [--verbose]
 """
 
 import argparse
@@ -55,16 +17,16 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# Instance  (like problem/instance.py)
+# Instance: problem data
 # ---------------------------------------------------------------------------
 class Instance(object):
     def __init__(self, N, L, U, T, P, E):
         if len(P) != N or len(E) != N:
             raise ValueError("P and E must have N values")
         self.N, self.L, self.U, self.T = N, L, U, T
-        self.P = list(P)                         # 0-based: P[i - 1] is the profit of period i
+        self.P = list(P)                         # P[i - 1] is the profit of period i
         self.E = list(E)
-        # Prefix sums: profit of periods s..e = cP[e] - cP[s - 1] (O(1) per segment)
+        # Prefix sums, so the profit or energy of any segment costs one subtraction
         self.cP = [0] * (N + 1)
         self.cE = [0] * (N + 1)
         for i in range(1, N + 1):
@@ -74,7 +36,7 @@ class Instance(object):
 
     @staticmethod
     def fromFile(path):
-        """Reads a .dat file in the same format as the OPL model."""
+        """Reads a .dat file (same format as the OPL model)."""
         text = open(path, encoding="utf-8").read()
 
         def scalar(name):
@@ -104,7 +66,8 @@ class Instance(object):
 
 
 # ---------------------------------------------------------------------------
-# Candidate  (like the Assignment class of the lab template)
+# Candidate: a segment of OFF periods [s, e] that the greedy can turn ON.
+# It may open a new run, extend a run, or join two runs.
 # ---------------------------------------------------------------------------
 class Candidate(object):
     def __init__(self, s, e, profit, energy, cost):
@@ -112,15 +75,16 @@ class Candidate(object):
         self.e = e                               # last period turned ON
         self.profit = profit
         self.energy = energy
-        self.cost = cost                         # q(s, e)
+        self.cost = cost                         # greedy cost q(s, e)
 
     def __str__(self):
         return "<[%d, %d]>: profit %d, energy %d, cost %.4f" % (self.s, self.e, self.profit, self.energy, self.cost)
 
 
 # ---------------------------------------------------------------------------
-# CandidateTable: profit, energy and E/P of every segment [s, e] with length 1..U.
-# Segment [s, e] has index i = (s - 1) * U + (e - s).
+# CandidateTable: pre-computes, once, the profit and energy of every segment
+# [s, e] up to U long, so the greedy never sums them again.
+# Stored in numpy arrays; segment [s, e] is at index (s - 1) * U + (e - s).
 # ---------------------------------------------------------------------------
 class CandidateTable(object):
     def __init__(self, instance):
@@ -135,13 +99,14 @@ class CandidateTable(object):
         cE = np.array(instance.cE, dtype=np.int64)
         self.P = (cP[e] - cP[s - 1]).astype(float)
         self.E = (cE[e] - cE[s - 1]).astype(float)
-        self.ok = inside & (self.P > 0)              # otherwise never a candidate
+        self.ok = inside & (self.P > 0)              # segments outside 1..N or without profit are never used
         self.ratio = np.full(N * U, inf)
-        self.ratio[self.ok] = self.E[self.ok] / self.P[self.ok]   # E/P (= q while P <= R)
-        self.initValid = self.ok & (length >= L)     # empty solution: every candidate is a new run
+        self.ratio[self.ok] = self.E[self.ok] / self.P[self.ok]   # energy per unit of profit
+        self.initValid = self.ok & (length >= L)     # at the start, a candidate must be a whole new run
         self.Pmax = float(self.P[self.ok].max()) if self.ok.any() else 0.0
 
     def getSegment(self, i):
+        """Periods (s, e) of the segment at index i."""
         s = i // self.U + 1
         return s, s + i % self.U
 
@@ -150,21 +115,22 @@ class CandidateTable(object):
         return Candidate(s, e, int(self.P[i]), int(self.E[i]), float(cost))
 
     def costs(self, valid, R):
-        """q of every segment: E / min(P, R) for candidates, inf for the others."""
+        """Cost of every candidate: energy per unit of useful profit, E / min(P, R).
+        Profit beyond what is still missing (R) is not counted. Non-candidates get inf."""
         if R >= self.Pmax:
-            q = self.ratio                           # min(P, R) = P for every segment
+            q = self.ratio                           # no segment exceeds R: cost is just E/P
         else:
             q = np.maximum(self.ratio, self.E / R)
         return np.where(valid, q, inf)
 
 
 # ---------------------------------------------------------------------------
-# Solution  (like problem/solution.py)
-#   x[0..N+1]  ON/OFF state (x[0] = x[N+1] = 0)
-#   runs       sorted list of maximal ON runs (a, b)
-#   validCandidates  numpy mask of the feasible candidates (used by the constructions)
-# Period level methods (turnOn / turnOff) are used by the constructions;
-# run level methods (insertRun / removeRun / replaceRun) are used by the local search.
+# Solution: ON/OFF state of every period, profit, energy and the list of runs.
+#   x[0..N+1]        1 = ON (x[0] and x[N+1] are always OFF)
+#   runs             sorted list of ON runs (a, b)
+#   validCandidates  which segments are candidates now (used by the constructions)
+# The constructions work period by period (turnOn / turnOff);
+# the local search works run by run (insertRun / removeRun / replaceRun).
 # ---------------------------------------------------------------------------
 class Solution(object):
     def __init__(self, instance):
@@ -184,7 +150,7 @@ class Solution(object):
         self.feasible = False
 
     def isFeasible(self):
-        """Full check: run lengths in [L, U], one OFF period between runs, profit >= T."""
+        """Full check: run lengths between L and U, one OFF period between runs, profit >= T."""
         if not self.feasible:
             return False
         inst = self.instance
@@ -197,7 +163,7 @@ class Solution(object):
         return sum(inst.getProfit(a, b) for a, b in runs) >= inst.T
 
     def getRuns(self):
-        """Maximal ON runs of x[1..N], as a sorted list of (a, b)."""
+        """ON runs read from x, as a sorted list of (a, b)."""
         N = self.instance.N
         runs = []
         i = 1
@@ -221,9 +187,9 @@ class Solution(object):
         new.feasible = self.feasible
         return new
 
-    # ----- period level (constructions) -----
+    # ----- period level (used by the constructions) -----
     def leftRunLength(self, i):
-        """Length of the ON run ending at period i (0 if x[i] is OFF)."""
+        """Length of the ON run that ends at period i (0 if period i is OFF)."""
         n = 0
         while i >= 1 and self.x[i]:
             n += 1
@@ -231,7 +197,7 @@ class Solution(object):
         return n
 
     def rightRunLength(self, i):
-        """Length of the ON run starting at period i (0 if x[i] is OFF)."""
+        """Length of the ON run that starts at period i (0 if period i is OFF)."""
         N = self.instance.N
         n = 0
         while i <= N and self.x[i]:
@@ -240,16 +206,17 @@ class Solution(object):
         return n
 
     def initCandidates(self):
-        """Empty solution: every segment of length L..U with profit > 0 is a candidate."""
+        """Empty solution: every segment of L..U periods with some profit is a candidate."""
         self.validCandidates = self.instance.getCandidateTable().initValid.copy()
 
     def findFeasibleCandidates(self):
-        """Cost q of every segment (inf if it is not a feasible candidate)."""
+        """Cost of every segment (inf if it is not a candidate now)."""
         table = self.instance.getCandidateTable()
         return table.costs(self.validCandidates, self.instance.T - self.profit)
 
     def updateCandidates(self, lo, hi):
-        """Recompute which segments starting in [lo, hi] are feasible candidates."""
+        """After turning ON some periods, only the candidates near them can change:
+        recheck the segments that start between lo and hi."""
         inst = self.instance
         N, L, U = inst.N, inst.L, inst.U
         ok = inst.getCandidateTable().ok
@@ -259,22 +226,23 @@ class Solution(object):
             valid[base:base + U] = False
             if x[s]:
                 continue
-            left = self.leftRunLength(s - 1)
+            left = self.leftRunLength(s - 1)                 # ON run just before s
             e = s
             while e <= N and e - s + 1 <= U and not x[e]:
-                right = self.rightRunLength(e + 1) if e < N and x[e + 1] else 0
+                right = self.rightRunLength(e + 1) if e < N and x[e + 1] else 0   # ON run just after e
+                # turning ON [s, e] merges it with the runs on both sides: the merged run must be L..U long
                 if L <= left + (e - s + 1) + right <= U and ok[base + e - s]:
                     valid[base + e - s] = True
                 e += 1
 
     def turnOn(self, s, e):
-        """Turns ON periods s..e (a candidate) and updates the candidates near the merged run."""
+        """Turns ON periods s..e and updates the candidates around them."""
         for t in range(s, e + 1):
             self.x[t] = 1
         self.profit += self.instance.getProfit(s, e)
         self.energy += self.instance.getEnergy(s, e)
         if self.validCandidates is not None:
-            # merged run [ra, rb]: only segments starting near it can change
+            # the new run (merged with the runs next to it) is [ra, rb]: only segments near it can change
             ra = s - self.leftRunLength(s - 1)
             rb = e + self.rightRunLength(e + 1)
             self.updateCandidates(ra - self.instance.U, rb + 1)
@@ -286,18 +254,20 @@ class Solution(object):
         self.profit -= self.instance.getProfit(s, e)
         self.energy -= self.instance.getEnergy(s, e)
 
-    # ----- run level (local search); self.runs must be up to date -----
+    # ----- run level (used by the local search; self.runs must be up to date) -----
     def indexOfRun(self, run):
+        """Position of run in self.runs, or -1 if it is not there."""
         k = bisect_left(self.runs, run)
         return k if k < len(self.runs) and self.runs[k] == run else -1
 
     def zone(self, k):
-        """[lo, hi]: where run k can be without touching its neighbours."""
+        """[lo, hi]: where run k can move or grow while keeping one OFF period from the runs next to it."""
         lo = self.runs[k - 1][1] + 2 if k > 0 else 1
         hi = self.runs[k + 1][0] - 2 if k + 1 < len(self.runs) else self.instance.N
         return lo, hi
 
     def _setPeriods(self, s, e, value):
+        """Turns periods s..e ON (value 1) or OFF (value 0) and updates profit and energy."""
         for i in range(s, e + 1):
             self.x[i] = value
         sign = 1 if value else -1
@@ -313,7 +283,7 @@ class Solution(object):
         self._setPeriods(a, b, 0)
 
     def replaceRun(self, k, new):
-        """Replace run k by `new` (inside the zone of run k, so the order is kept)."""
+        """Replaces run k by `new` (new stays inside the zone of run k, so the list stays sorted)."""
         a, b = self.runs[k]
         self._setPeriods(a, b, 0)
         self.runs[k] = new
@@ -329,7 +299,7 @@ class Solution(object):
 
 
 # ---------------------------------------------------------------------------
-# _Solver  (like Heuristics/solver.py): time measure and log lines
+# _Solver: common base of all solvers (time measure and log lines)
 # ---------------------------------------------------------------------------
 class _Solver(object):
     def __init__(self, config, instance):
@@ -366,13 +336,13 @@ class _Solver(object):
 
 
 # ---------------------------------------------------------------------------
-# Solver_Greedy  (like solvers/solver_Greedy.py)
+# Solver_Greedy: greedy construction
 # ---------------------------------------------------------------------------
 class Solver_Greedy(_Solver):
 
     def _selectCandidate(self, q):
-        """Candidate with minimum cost q (ties: less energy, then more profit, then
-        smaller s, then shorter). None if there is no candidate."""
+        """Takes the cheapest candidate; on a tie, prefers less energy, then more profit.
+        Returns None if there is no candidate."""
         q_min = q.min()
         if q_min == inf:
             return None
@@ -386,24 +356,26 @@ class Solver_Greedy(_Solver):
         return table.getCandidate(i, q_min)
 
     def construction(self):
-        # get an empty solution for the problem
+        """Turns ON the cheapest candidate until the profit reaches T.
+        Profit in excess is removed later by the local search (Trim)."""
+        # start from an empty solution
         solution = self.instance.createSolution()
         solution.initCandidates()
 
         # add candidates until the profit threshold is reached
         while solution.profit < self.instance.T:
-            # compute the cost of every feasible candidate
+            # cost of every candidate
             q = solution.findFeasibleCandidates()
 
-            # select the candidate with minimum cost
+            # cheapest candidate
             candidate = self._selectCandidate(q)
 
-            # no candidate => no feasible solution found
+            # no candidate left: the construction fails
             if candidate is None:
                 solution.makeInfeasible()
                 return solution
 
-            # turn ON the periods of the candidate
+            # turn ON its periods
             solution.turnOn(candidate.s, candidate.e)
 
         solution.updateRuns()
