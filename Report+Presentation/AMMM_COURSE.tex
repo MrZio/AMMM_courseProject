@@ -264,7 +264,7 @@ which is the usual threshold applied to $\ln q$. The logarithmic scale keeps $\a
 For a given size $N$, the generator fixes $L=10$ and $U=30$ and draws each $P_i$ and $E_i$ uniformly from the integers in $[1,1000]$. To set $T$, it builds a feasible schedule with blocks of $U$ ON periods separated by one OFF period (a final block shorter than $L$ is dropped) and takes half of its profit, rounded down. This guarantees that every instance is feasible.
 
 \subsection{Tuning of $\alpha$}
-We generated five tuning instances with $N=10{,}000$, different from the benchmark ones. For ten values of $\alpha$, GRASP with local search was run for 60 seconds on each instance with seeds 1, 2 and 3 (150 runs, up to six at a time). The gap of a run with energy $E$ is $100(E-E_{ref})/E_{ref}$, where $E_{ref}$ is the best energy found for that instance in its 30 runs. Best hits counts the runs that reached it.
+We generated five tuning instances with $N=10{,}000$, different from the benchmark ones, using the generator with the fixed seed 2026 so that the same instances can be regenerated. For ten values of $\alpha$, GRASP with local search was run for 60 seconds on each instance with seeds 1, 2 and 3 (150 runs, up to six at a time). The gap of a run with energy $E$ is $100(E-E_{ref})/E_{ref}$, where $E_{ref}$ is the best energy found for that instance in its 30 runs. Best hits counts the runs that reached it.
 
 The values are concentrated near zero because the RCL grows very fast. In a greedy construction on one instance, its median size was 7 for $\alpha=0.001$, 17 for $0.002$ and 149 for $0.01$. For $\alpha=0.2$ it held about 96,000 of the 103,000 feasible candidates.
 \begin{table}[H]
@@ -380,13 +380,46 @@ $N$ & CPLEX & G & G+LS & GRASP & CPLEX & G & G+LS & GRASP \\
 
 \textbf{Conclusion.} All mean heuristic gaps are within 0.41\% of the lower bound. Greedy is a good choice when time matters, and GRASP gives a small improvement at a higher cost. CPLEX gives the best solutions on most of these instances, but needs much more time on the large ones.
 
+\clearpage
 \section*{Annex: Execution Instructions}
 \addcontentsline{toc}{section}{Annex: Execution Instructions}
-The heuristics are written in Python and require NumPy.
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+Requirements: Python 3 with NumPy, and IBM ILOG CPLEX Optimization Studio.
+
+\medskip
+\textbf{Instance generator}
+{\small
 \begin{verbatim}
-TODO: Execution guide
-\end{verbatim}
-TODO: add the commands for the OPL model and the instance generator.
+cd InstanceGenerator
+python Main.py ../Instances/c2_instances_tuning/tuning_config.dat
+python Main.py ../Instances/c3_instances_N/benchmark_config.dat
+\end{verbatim}}
+
+\textbf{ILP model}
+
+Open \texttt{CPLEX\_Model/course\_project.mod} in CPLEX Optimization Studio, add an instance (\texttt{.dat}) to
+the run configuration and run it with the CPLEX settings: time limit 1800 s and relative MIP gap 1\%.
+
+\medskip
+\textbf{Heuristics}
+{\small
+\begin{verbatim}
+python Heuristics/Greedy.py <instance.dat> [<output.sol>]
+python Heuristics/LocalSearch.py <instance.dat> [<output.sol>] [--seed S]
+python Heuristics/GRASP.py <instance.dat> [<output.sol>]
+       --alpha 0.002 --time T [--seed S]
+\end{verbatim}}
+
+Example:
+{\small
+\begin{verbatim}
+python Heuristics/GRASP.py Instances/c3_instances_N/CPLEX_1min_N10000.dat
+       grasp.sol --alpha 0.002 --time 60 --seed 1
+\end{verbatim}}
+\endgroup
 
 \section*{Annex: Experimental Environment}
 \addcontentsline{toc}{section}{Annex: Experimental Environment}
@@ -398,7 +431,7 @@ All experiments (tuning, CPLEX runs and comparison) were run on the same compute
 \toprule
 Processor & AMD Ryzen 7 9800X3D (8 cores, 16 threads) \\
 Memory & 62 GB RAM \\
-ILP solver & IBM ILOG CPLEX Optimization Studio 22.2.0 (\texttt{oplrun}) \\
+ILP solver & IBM ILOG CPLEX Optimization Studio 22.2.0 \\
 CPLEX settings & time limit 1,800 s, relative MIP gap tolerance 1\% (\texttt{epgap} = 0.01), default number of threads (up to 16) \\
 Heuristics & Python 3.15.2 with NumPy 2.5.5, single-threaded \\
 \bottomrule
