@@ -1,0 +1,215 @@
+method,solution_file,instance,energy,checker,full_check_with_off_gap
+CPLEX,c3_instances_cplex/cplex_solutions/CPLEX_10min_N25000.sol,CPLEX_10min_N25000,4025780,OK,OK
+CPLEX,c3_instances_cplex/cplex_solutions/CPLEX_14min_N30000.sol,CPLEX_14min_N30000,4834506,OK,OK
+CPLEX,c3_instances_cplex/cplex_solutions/CPLEX_19min_N35000.sol,CPLEX_19min_N35000,5642865,OK,OK
+CPLEX,c3_instances_cplex/cplex_solutions/CPLEX_1min_N10000.sol,CPLEX_1min_N10000,1612950,OK,OK
+CPLEX,c3_instances_cplex/cplex_solutions/CPLEX_1min_N5000.sol,CPLEX_1min_N5000,820434,OK,OK
+CPLEX,c3_instances_cplex/cplex_solutions/CPLEX_26min_N40000.sol,CPLEX_26min_N40000,6434935,OK,OK
+CPLEX,c3_instances_cplex/cplex_solutions/CPLEX_3min_N15000.sol,CPLEX_3min_N15000,2408986,OK,OK
+CPLEX,c3_instances_cplex/cplex_solutions/CPLEX_6min_N20000.sol,CPLEX_6min_N20000,3217090,OK,OK
+Greedy,d_comparison/greedy/solutions/CPLEX_10min_N25000.sol,CPLEX_10min_N25000,4033350,OK,OK
+Greedy,d_comparison/greedy/solutions/CPLEX_14min_N30000.sol,CPLEX_14min_N30000,4847686,OK,OK
+Greedy,d_comparison/greedy/solutions/CPLEX_19min_N35000.sol,CPLEX_19min_N35000,5656546,OK,OK
+Greedy,d_comparison/greedy/solutions/CPLEX_1min_N10000.sol,CPLEX_1min_N10000,1616315,OK,OK
+Greedy,d_comparison/greedy/solutions/CPLEX_1min_N5000.sol,CPLEX_1min_N5000,817090,OK,OK
+Greedy,d_comparison/greedy/solutions/CPLEX_26min_N40000.sol,CPLEX_26min_N40000,6457524,OK,OK
+Greedy,d_comparison/greedy/solutions/CPLEX_3min_N15000.sol,CPLEX_3min_N15000,2412174,OK,OK
+Greedy,d_comparison/greedy/solutions/CPLEX_6min_N20000.sol,CPLEX_6min_N20000,3227805,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_10min_N25000_s1.sol,CPLEX_10min_N25000,4033350,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_10min_N25000_s2.sol,CPLEX_10min_N25000,4033350,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_10min_N25000_s3.sol,CPLEX_10min_N25000,4033350,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_14min_N30000_s1.sol,CPLEX_14min_N30000,4847319,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_14min_N30000_s2.sol,CPLEX_14min_N30000,4847534,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_14min_N30000_s3.sol,CPLEX_14min_N30000,4847534,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_19min_N35000_s1.sol,CPLEX_19min_N35000,5656150,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_19min_N35000_s2.sol,CPLEX_19min_N35000,5656271,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_19min_N35000_s3.sol,CPLEX_19min_N35000,5656199,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_1min_N10000_s1.sol,CPLEX_1min_N10000,1616257,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_1min_N10000_s2.sol,CPLEX_1min_N10000,1616257,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_1min_N10000_s3.sol,CPLEX_1min_N10000,1616257,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_1min_N5000_s1.sol,CPLEX_1min_N5000,817090,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_1min_N5000_s2.sol,CPLEX_1min_N5000,817090,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_1min_N5000_s3.sol,CPLEX_1min_N5000,817090,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_26min_N40000_s1.sol,CPLEX_26min_N40000,6456736,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_26min_N40000_s2.sol,CPLEX_26min_N40000,6456726,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_26min_N40000_s3.sol,CPLEX_26min_N40000,6456674,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_3min_N15000_s1.sol,CPLEX_3min_N15000,2412054,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_3min_N15000_s2.sol,CPLEX_3min_N15000,2412021,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_3min_N15000_s3.sol,CPLEX_3min_N15000,2412017,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_6min_N20000_s1.sol,CPLEX_6min_N20000,3227692,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_6min_N20000_s2.sol,CPLEX_6min_N20000,3227692,OK,OK
+Greedy + LS,d_comparison/greedy_ls/solutions/CPLEX_6min_N20000_s3.sol,CPLEX_6min_N20000,3227692,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_10min_N25000_s1.sol,CPLEX_10min_N25000,4032295,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_10min_N25000_s2.sol,CPLEX_10min_N25000,4031748,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_10min_N25000_s3.sol,CPLEX_10min_N25000,4032017,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_14min_N30000_s1.sol,CPLEX_14min_N30000,4846054,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_14min_N30000_s2.sol,CPLEX_14min_N30000,4846433,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_14min_N30000_s3.sol,CPLEX_14min_N30000,4846626,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_19min_N35000_s1.sol,CPLEX_19min_N35000,5655745,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_19min_N35000_s2.sol,CPLEX_19min_N35000,5655874,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_19min_N35000_s3.sol,CPLEX_19min_N35000,5655861,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_1min_N10000_s1.sol,CPLEX_1min_N10000,1615180,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_1min_N10000_s2.sol,CPLEX_1min_N10000,1615089,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_1min_N10000_s3.sol,CPLEX_1min_N10000,1615130,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_1min_N5000_s1.sol,CPLEX_1min_N5000,816226,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_1min_N5000_s2.sol,CPLEX_1min_N5000,816352,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_1min_N5000_s3.sol,CPLEX_1min_N5000,816171,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_26min_N40000_s1.sol,CPLEX_26min_N40000,6455369,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_26min_N40000_s2.sol,CPLEX_26min_N40000,6456046,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_26min_N40000_s3.sol,CPLEX_26min_N40000,6455537,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_3min_N15000_s1.sol,CPLEX_3min_N15000,2411135,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_3min_N15000_s2.sol,CPLEX_3min_N15000,2410988,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_3min_N15000_s3.sol,CPLEX_3min_N15000,2411290,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_6min_N20000_s1.sol,CPLEX_6min_N20000,3225833,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_6min_N20000_s2.sol,CPLEX_6min_N20000,3225834,OK,OK
+GRASP + LS,d_comparison/grasp/solutions/CPLEX_6min_N20000_s3.sol,CPLEX_6min_N20000,3226303,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.001_s1.sol,tune_0,1608637,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.001_s2.sol,tune_0,1608695,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.001_s3.sol,tune_0,1608833,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.002_s1.sol,tune_0,1608478,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.002_s2.sol,tune_0,1608614,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.002_s3.sol,tune_0,1608554,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.005_s1.sol,tune_0,1609173,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.005_s2.sol,tune_0,1608985,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.005_s3.sol,tune_0,1608552,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.01_s1.sol,tune_0,1611020,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.01_s2.sol,tune_0,1610727,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.01_s3.sol,tune_0,1610169,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.02_s1.sol,tune_0,1614623,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.02_s2.sol,tune_0,1613461,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.02_s3.sol,tune_0,1615057,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.03_s1.sol,tune_0,1615970,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.03_s2.sol,tune_0,1617133,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.03_s3.sol,tune_0,1617228,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.05_s1.sol,tune_0,1620552,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.05_s2.sol,tune_0,1621563,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.05_s3.sol,tune_0,1623754,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.1_s1.sol,tune_0,1629509,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.1_s2.sol,tune_0,1634497,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.1_s3.sol,tune_0,1634374,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.2_s1.sol,tune_0,1646022,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.2_s2.sol,tune_0,1642643,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0.2_s3.sol,tune_0,1646032,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0_s1.sol,tune_0,1609050,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0_s2.sol,tune_0,1609050,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_0_a0_s3.sol,tune_0,1609050,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.001_s1.sol,tune_1,1607370,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.001_s2.sol,tune_1,1607431,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.001_s3.sol,tune_1,1607336,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.002_s1.sol,tune_1,1607099,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.002_s2.sol,tune_1,1607249,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.002_s3.sol,tune_1,1607253,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.005_s1.sol,tune_1,1607195,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.005_s2.sol,tune_1,1607110,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.005_s3.sol,tune_1,1607219,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.01_s1.sol,tune_1,1608971,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.01_s2.sol,tune_1,1608569,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.01_s3.sol,tune_1,1609209,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.02_s1.sol,tune_1,1612760,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.02_s2.sol,tune_1,1612348,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.02_s3.sol,tune_1,1614140,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.03_s1.sol,tune_1,1617818,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.03_s2.sol,tune_1,1616259,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.03_s3.sol,tune_1,1616255,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.05_s1.sol,tune_1,1619900,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.05_s2.sol,tune_1,1621634,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.05_s3.sol,tune_1,1623121,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.1_s1.sol,tune_1,1633712,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.1_s2.sol,tune_1,1631772,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.1_s3.sol,tune_1,1631727,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.2_s1.sol,tune_1,1645497,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.2_s2.sol,tune_1,1652813,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0.2_s3.sol,tune_1,1648610,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0_s1.sol,tune_1,1608044,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0_s2.sol,tune_1,1608044,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_1_a0_s3.sol,tune_1,1608044,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.001_s1.sol,tune_2,1599074,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.001_s2.sol,tune_2,1599053,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.001_s3.sol,tune_2,1599032,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.002_s1.sol,tune_2,1598081,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.002_s2.sol,tune_2,1598173,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.002_s3.sol,tune_2,1597782,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.005_s1.sol,tune_2,1598626,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.005_s2.sol,tune_2,1598289,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.005_s3.sol,tune_2,1598081,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.01_s1.sol,tune_2,1600086,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.01_s2.sol,tune_2,1599893,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.01_s3.sol,tune_2,1600584,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.02_s1.sol,tune_2,1603287,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.02_s2.sol,tune_2,1602911,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.02_s3.sol,tune_2,1603309,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.03_s1.sol,tune_2,1607060,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.03_s2.sol,tune_2,1607737,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.03_s3.sol,tune_2,1606840,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.05_s1.sol,tune_2,1612447,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.05_s2.sol,tune_2,1611255,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.05_s3.sol,tune_2,1613563,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.1_s1.sol,tune_2,1618508,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.1_s2.sol,tune_2,1626643,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.1_s3.sol,tune_2,1623528,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.2_s1.sol,tune_2,1644664,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.2_s2.sol,tune_2,1633362,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0.2_s3.sol,tune_2,1631313,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0_s1.sol,tune_2,1599270,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0_s2.sol,tune_2,1599270,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_2_a0_s3.sol,tune_2,1599270,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.001_s1.sol,tune_3,1593549,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.001_s2.sol,tune_3,1593457,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.001_s3.sol,tune_3,1593393,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.002_s1.sol,tune_3,1593605,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.002_s2.sol,tune_3,1593677,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.002_s3.sol,tune_3,1593481,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.005_s1.sol,tune_3,1594185,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.005_s2.sol,tune_3,1594227,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.005_s3.sol,tune_3,1593657,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.01_s1.sol,tune_3,1595157,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.01_s2.sol,tune_3,1596104,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.01_s3.sol,tune_3,1595933,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.02_s1.sol,tune_3,1599517,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.02_s2.sol,tune_3,1600398,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.02_s3.sol,tune_3,1601108,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.03_s1.sol,tune_3,1603943,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.03_s2.sol,tune_3,1601474,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.03_s3.sol,tune_3,1602834,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.05_s1.sol,tune_3,1607856,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.05_s2.sol,tune_3,1607596,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.05_s3.sol,tune_3,1608778,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.1_s1.sol,tune_3,1617397,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.1_s2.sol,tune_3,1624820,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.1_s3.sol,tune_3,1628497,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.2_s1.sol,tune_3,1628652,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.2_s2.sol,tune_3,1633203,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0.2_s3.sol,tune_3,1630651,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0_s1.sol,tune_3,1593450,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0_s2.sol,tune_3,1593408,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_3_a0_s3.sol,tune_3,1593396,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.001_s1.sol,tune_4,1612352,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.001_s2.sol,tune_4,1612356,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.001_s3.sol,tune_4,1612219,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.002_s1.sol,tune_4,1611748,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.002_s2.sol,tune_4,1612143,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.002_s3.sol,tune_4,1612355,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.005_s1.sol,tune_4,1612751,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.005_s2.sol,tune_4,1612879,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.005_s3.sol,tune_4,1613284,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.01_s1.sol,tune_4,1613899,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.01_s2.sol,tune_4,1613173,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.01_s3.sol,tune_4,1614162,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.02_s1.sol,tune_4,1617292,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.02_s2.sol,tune_4,1617990,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.02_s3.sol,tune_4,1618978,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.03_s1.sol,tune_4,1621568,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.03_s2.sol,tune_4,1620417,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.03_s3.sol,tune_4,1621115,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.05_s1.sol,tune_4,1620103,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.05_s2.sol,tune_4,1627990,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.05_s3.sol,tune_4,1626021,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.1_s1.sol,tune_4,1633464,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.1_s2.sol,tune_4,1638384,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.1_s3.sol,tune_4,1638701,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.2_s1.sol,tune_4,1647907,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.2_s2.sol,tune_4,1641376,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0.2_s3.sol,tune_4,1652591,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0_s1.sol,tune_4,1612598,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0_s2.sol,tune_4,1612598,OK,OK
+GRASP + LS (tuning),c2_tuning/solutions/tune_4_a0_s3.sol,tune_4,1612598,OK,OK

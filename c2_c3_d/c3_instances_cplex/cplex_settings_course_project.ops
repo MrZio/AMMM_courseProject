@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<settings version="2">
+  <category name="cplex">
+    <setting name="tilim" value="1800"/>
+    <setting name="epgap" value="0.01"/>
+  </category>
+</settings>

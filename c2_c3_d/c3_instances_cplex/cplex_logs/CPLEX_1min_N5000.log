@@ -1,0 +1,84 @@
+
+<<< setup
+
+Version identifier: 22.2.0.0 | 2026-05-04 | 5dff98e58
+CPXPARAM_TimeLimit                               1800
+CPXPARAM_MIP_Tolerances_MIPGap                   0.01
+Tried aggregator 1 time.
+MIP Presolve eliminated 1 rows and 1 columns.
+MIP Presolve modified 126 coefficients.
+Reduced MIP has 49899 rows, 5000 columns, and 293710 nonzeros.
+Reduced MIP has 5000 binaries, 0 generals, 0 SOSs, and 0 indicators.
+Presolve time = 0.03 sec. (96.18 ticks)
+Found incumbent of value 2399727.000000 after 0.12 sec. (295.65 ticks)
+Probing time = 0.02 sec. (2.47 ticks)
+Tried aggregator 1 time.
+Detecting symmetries...
+Reduced MIP has 49899 rows, 5000 columns, and 293710 nonzeros.
+Reduced MIP has 5000 binaries, 0 generals, 0 SOSs, and 0 indicators.
+Presolve time = 0.06 sec. (116.77 ticks)
+Probing time = 0.00 sec. (2.58 ticks)
+Clique table members: 90.
+MIP emphasis: balance optimality and feasibility.
+MIP search method: dynamic search.
+Parallel mode: deterministic, using up to 16 threads.
+Root relaxation solution time = 0.36 sec. (796.92 ticks)
+
+        Nodes                                         Cuts/
+   Node  Left     Objective  IInf  Best Integer    Best Bound    ItCnt     Gap
+
+*     0+    0                      2399727.0000        0.0000           100.00%
+*     0+    0                      1119420.0000        0.0000           100.00%
+*     0+    0                      1106544.0000        0.0000           100.00%
+*     0+    0                      1094131.0000        0.0000           100.00%
+*     0+    0                      1083073.0000        0.0000           100.00%
+*     0+    0                      1070700.0000        0.0000           100.00%
+*     0+    0                      1059326.0000        0.0000           100.00%
+*     0+    0                      1048556.0000        0.0000           100.00%
+*     0+    0                      1037766.0000        0.0000           100.00%
+      0     0   767858.0604  2247  1037766.0000   767858.0604     6197   26.01%
+      0     0   788043.1710  1649  1037766.0000    Cuts: 2462     7530   24.06%
+*     0+    0                      1032608.0000   788043.1710            23.68%
+      0     0   798449.2752  1494  1032608.0000    Cuts: 1573     8626   22.68%
+      0     0   803991.7013  1372  1032608.0000    Cuts: 1173     9547   22.14%
+      0     0   807419.8468  1029  1032608.0000    Cuts: 1014    10308   21.81%
+      0     0   809411.4247   961  1032608.0000     Cuts: 631    10844   21.61%
+Detecting symmetries...
+      0     0   811023.5024   982  1032608.0000     Cuts: 554    11402   21.46%
+      0     0   811937.2074   767  1032608.0000     Cuts: 509    11881   21.37%
+      0     0   812626.0910   651  1032608.0000 ZeroHalf: 366    12269   21.30%
+      0     0   813233.4045   533  1032608.0000     Cuts: 326    12671   21.24%
+      0     0   813466.9993   464  1032608.0000     Cuts: 280    12887   21.22%
+      0     0   813628.9248   392  1032608.0000     Cuts: 237    13034   21.21%
+      0     0   813778.0551   372  1032608.0000 ZeroHalf: 193    13227   21.19%
+      0     0   813887.0324   328  1032608.0000     Cuts: 178    13407   21.18%
+      0     0   814003.6965   293  1032608.0000     Cuts: 174    13596   21.17%
+      0     0   814100.3081   252  1032608.0000 ZeroHalf: 150    13750   21.16%
+      0     0   814153.1794   228  1032608.0000 ZeroHalf: 123    13866   21.16%
+      0     0   814175.3459   141  1032608.0000  ZeroHalf: 76    13926   21.15%
+      0     0   814205.2332   147  1032608.0000  ZeroHalf: 61    14008   21.15%
+      0     0   814224.6160   175  1032608.0000  ZeroHalf: 59    14094   21.15%
+*     0+    0                       820434.0000   814224.6160             0.76%
+
+Implied bound cuts applied:  2
+Mixed integer rounding cuts applied:  7
+Zero-half cuts applied:  2756
+Lift and project cuts applied:  15
+Gomory fractional cuts applied:  57
+
+Root node processing (before b&c):
+  Real time             =    7.03 sec. (18364.31 ticks)
+Parallel b&c, 16 threads:
+  Real time             =    0.00 sec. (0.00 ticks)
+  Sync time (average)   =    0.00 sec.
+  Wait time (average)   =    0.00 sec.
+                          ------------
+Total (root+branch&cut) =    7.03 sec. (18364.31 ticks)
+RESULT status=102 obj=820434 bound=814224.615960003 gap=0.007568414 time=7.046
+main returns 0
+
+<<< main
+
+
+<<< done
+
