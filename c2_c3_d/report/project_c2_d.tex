@@ -1,0 +1,170 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=19mm]{geometry}
+\usepackage{amsmath,booktabs,graphicx}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\reportheading}[1]{\medskip{\large\bfseries #1}\par\smallskip}
+\newcommand{\tabnote}[1]{{\footnotesize #1}\par}
+
+\begin{document}
+{\LARGE\bfseries AMMM Course Project\par}
+{\large GRASP tuning, benchmark generation and solver comparison\par}
+
+\reportheading{C.ii\quad Tuning the GRASP parameter}
+
+During construction, GRASP draws uniformly from the restricted candidate
+list (RCL). With positive candidate costs, the list includes each feasible
+candidate with cost $q\le q_{\min}(q_{\max}/q_{\min})^\alpha$, where
+$q_{\min}$ and $q_{\max}$ are the lowest and highest feasible costs at that
+step. At $\alpha=0$, the list contains only the lowest-cost candidates.
+Larger values admit higher-cost candidates.
+
+We generated five separate tuning instances (\texttt{tune\_0} through
+\texttt{tune\_4}) with $N=10{,}000$ using the settings in C.iii. For each of
+ten $\alpha$ values, we ran GRASP with local search for 60 seconds per
+instance and seed (1, 2 and 3). This gave 150 runs, with up to six running
+at a time. For each instance, $E_{\mathrm{ref}}$ is the lowest energy found
+in its 30 runs. A run with energy $E$ has a percentage gap of
+$100(E-E_{\mathrm{ref}})/E_{\mathrm{ref}}$.
+
+To see how the RCL grows with $\alpha$, we measured its size every 20 steps
+of a deterministic greedy construction on \texttt{tune\_0}. The median
+list size was 7 at $\alpha=0.001$, 17 at $\alpha=0.002$ and 149 at
+$\alpha=0.01$. At $\alpha=0.2$, the median list included about 96,000 of the
+roughly 103,000 feasible candidates, making selection close to uniform
+over all feasible candidates. We used $\alpha=0$ as the greedy baseline,
+with closer spacing near zero and wider spacing up to 0.2.
+
+\textbf{Tuning results}\par
+{\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+$\alpha$ & Mean gap (\%) & Std.\ dev.\ (pp) & Best hits & Mean iterations & Mean time to best (s) \\
+\midrule
+0     & 0.0484 & 0.0310 & 0 & 58.3 & 6.17 \\
+0.001 & 0.0303 & 0.0276 & 1 & 58.3 & 22.65 \\
+0.002 & \textbf{0.0116} & 0.0112 & 4 & 54.6 & 31.06 \\
+0.005 & 0.0362 & 0.0278 & 0 & 52.2 & 33.46 \\
+0.01  & 0.1337 & 0.0270 & 0 & 43.5 & 31.92 \\
+0.02  & 0.3812 & 0.0529 & 0 & 31.1 & 30.13 \\
+0.03  & 0.5744 & 0.0536 & 0 & 26.3 & 33.23 \\
+0.05  & 0.8758 & 0.1244 & 0 & 20.6 & 29.34 \\
+0.1   & 1.6219 & 0.2402 & 0 & 15.5 & 29.56 \\
+0.2   & 2.3690 & 0.2821 & 0 & 12.0 & 29.69 \\
+\bottomrule
+\end{tabular*}\par}
+\tabnote{Each row summarizes 15 runs. The Best hits column counts runs
+that matched their instance's reference energy.}
+
+\medskip
+\includegraphics[width=\textwidth]{figures/tuning_alpha.pdf}\par
+
+We selected $\alpha=0.002$ because it had the lowest mean gap and standard
+deviation. It beat $\alpha=0$ in 12 of 15 runs matched by instance and seed.
+Above 0.002, the mean gap rose and fewer iterations fit in 60 seconds.
+
+\newpage
+\reportheading{C.iii\quad Benchmark instances and CPLEX runs}
+
+We generated eight benchmark instances from $N=5{,}000$ to $N=40{,}000$
+in steps of 5,000. The largest tested size fit within the 30-minute CPLEX
+budget. To compare sizes under the same rules, we fixed the ON run lengths
+at a minimum of $L=10$ and a maximum of $U=30$. The generator drew each
+period's profit and energy uniformly from the integers 1 to 1,000.
+
+To set the profit threshold $T$, the generator builds a feasible schedule
+with blocks of $U$ ON periods separated by one OFF period. It drops a final
+ON block shorter than $L$ and sets $T$ to half the resulting profit, rounded down.
+
+We set a 1,800-second time limit and a 1\% relative MIP gap tolerance.
+All eight CPLEX runs met the gap tolerance (status 102).
+
+\textbf{CPLEX results}\par
+{\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+$N$ & Feasible energy & Lower bound & CPLEX MIP gap (\%) & Solve time (s) \\
+\midrule
+ 5,000 &   820,434 &   814,224.6 & 0.757 &    7.046 \\
+10,000 & 1,612,950 & 1,610,786.3 & 0.134 &   58.922 \\
+15,000 & 2,408,986 & 2,404,666.3 & 0.179 &  153.453 \\
+20,000 & 3,217,090 & 3,216,155.9 & 0.029 &  171.750 \\
+25,000 & 4,025,780 & 4,019,332.3 & 0.160 &  352.000 \\
+30,000 & 4,834,506 & 4,830,037.3 & 0.092 &  678.062 \\
+35,000 & 5,642,865 & 5,637,072.6 & 0.103 & 1375.171 \\
+40,000 & 6,434,935 & 6,431,365.9 & 0.055 &  789.891 \\
+\bottomrule
+\end{tabular*}\par}
+\tabnote{The MIP gap uses the incumbent energy as its denominator.}
+
+\medskip
+{\centering\includegraphics[width=0.92\textwidth]{figures/cplex_benchmark.pdf}\par}
+
+Six instances met the requested range of 1 to 30 minutes. The two smallest
+took about 7 and 59 seconds and serve as small cases in Part D. Solve time
+generally rose with $N$, peaking at $N=35{,}000$. The times in the instance
+filenames are estimates.
+
+\newpage
+\reportheading{D\quad Comparison of CPLEX and the heuristics}
+
+All methods used the eight instances from C.iii. Greedy ran once per instance.
+Greedy with Local Search (LS) and GRASP with LS used seeds 1, 2 and 3, and the
+table reports their means. GRASP used $\alpha=0.002$ and its time column shows
+the budget of $60N/10{,}000$ seconds per run. Greedy and Greedy with LS times
+include construction and exclude input reading.
+
+The quality metric is $100(E-LB)/LB$, where $E$ is the method's energy and
+$LB$ is the CPLEX lower bound for that instance.
+
+{\small\renewcommand{\arraystretch}{1.0}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}rrrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Gap to CPLEX lower bound (\%)} &
+   \multicolumn{4}{c}{Time (s)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+$N$ & CPLEX & Greedy & Greedy+LS & GRASP+LS & CPLEX & Greedy & Greedy+LS & GRASP+LS \\
+\midrule
+ 5,000 & 0.763 & 0.352 & 0.352 & \textbf{0.249} &    7.05 & 0.073 & 0.186 & 30 \\
+10,000 & \textbf{0.134} & 0.343 & 0.340 & 0.270 &   58.92 & 0.239 & 0.647 & 60 \\
+15,000 & \textbf{0.180} & 0.312 & 0.306 & 0.269 &  153.45 & 0.517 & 1.169 & 90 \\
+20,000 & \textbf{0.029} & 0.362 & 0.359 & 0.306 &  171.75 & 0.900 & 1.759 & 120 \\
+25,000 & \textbf{0.160} & 0.349 & 0.349 & 0.316 &  352.00 & 1.355 & 1.906 & 150 \\
+30,000 & \textbf{0.093} & 0.365 & 0.361 & 0.338 &  678.06 & 1.953 & 3.219 & 180 \\
+35,000 & \textbf{0.103} & 0.346 & 0.339 & 0.333 & 1375.17 & 2.763 & 4.588 & 210 \\
+40,000 & \textbf{0.056} & 0.407 & 0.394 & 0.378 &  789.89 & 3.760 & 5.475 & 240 \\
+\bottomrule
+\end{tabular*}\par}
+
+{\centering\includegraphics[width=0.89\textwidth]{figures/comparison.pdf}\par}
+
+\textbf{Solution quality.} CPLEX returned the lowest energy on seven
+instances. At $N=5{,}000$, it stopped after about 7 seconds with a MIP gap of
+0.76\%, within the 1\% tolerance. All three heuristics found better schedules,
+with GRASP yielding the lowest mean energy. GRASP also beat Greedy with LS at
+every size. Adding LS to Greedy alone reduced the gap by at most 0.013
+percentage points.
+
+{\centering\includegraphics[width=0.87\textwidth]{figures/grasp_ls_gap_reduction.pdf}\par}
+\tabnote{Each bar is the Greedy + LS gap minus the GRASP + LS gap, in
+percentage points.}
+
+\textbf{Computation time.} Greedy was fastest at every size and finished
+within 3.8 seconds. The GRASP budget was shorter than the CPLEX solve time
+for $N\ge15{,}000$. GRASP found its best solution after 12.75 to 114.47 seconds
+on average, depending on the instance.
+
+\textbf{Trends with $N$.} Greedy gaps stayed between 0.31 and 0.41\%, and
+GRASP gaps between 0.25 and 0.38\%. GRASP's advantage over Greedy with LS
+generally shrank as $N$ increased. Its mean iteration count fell from about
+95 to 21, despite the larger time budget. A log--log fit gave runtime
+exponents of 2.37 for CPLEX (2.15 excluding $N=5{,}000$) and 1.89 for Greedy.
+CPLEX took about 97 to 498 times as long as Greedy.
+
+\textbf{Solution validation.} All 214 solutions (150 tuning and 64 benchmark)
+passed \texttt{checker.py} and a separate check for an OFF period between ON runs.
+
+\end{document}
