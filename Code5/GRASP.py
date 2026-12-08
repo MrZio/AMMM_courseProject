@@ -1,32 +1,11 @@
 """
-AMMM Course Project
 GRASP for the machine ON/OFF scheduling problem.
+Repeats, until the time limit: a randomized greedy construction, then the local search
+(VND of LocalSearch.py). Keeps the best solution (least energy, then most profit).
 
-Usage:
-    python GRASP.py <instance.dat> [<output.sol>] [--alpha A] [--time SEC] [--seed S]
-                    [--k K] [--no-ls] [--verbose]
-
-The code follows the structure of solvers/solver_GRASP.py of the AMMM Lab Heuristics template:
-    Solver_GRASP._selectCandidate(q, alpha)       builds the RCL and picks a candidate at random
-    Solver_GRASP._greedyRandomizedConstruction()   same loop as Solver_Greedy.construction()
-    Solver_GRASP.stopCriteria()                    time limit
-    Solver_GRASP.solve()                           main loop: construction + local search
-
-Each iteration (until the time limit):
-    1. randomized construction: same candidates and cost q as Greedy.py,
-       but the candidate is chosen at random from the RCL;
-    2. local search (VND of LocalSearch.py, N0 Trim ... N4 Exchange);
-and the best solution (least energy, then most profit) is kept.
-
-RCL (log scale), over the candidates C of the current step:
-    q_min = min q(c),  q_max = max q(c)
-    RCL = { c in C : ln q(c) <= ln q_min + alpha * (ln q_max - ln q_min) }
-        = { c in C : q(c) <= q_min * (q_max / q_min) ** alpha }
-alpha = 0: greedy (random among the ties), alpha = 1: random construction.
-If q_min = 0 (a candidate with no energy), RCL = { c : q(c) = 0 }.
-The template uses q_min + alpha * (q_max - q_min); the log scale keeps alpha
-meaningful when a few candidates have a very large q.
-(The template also forces alpha = 0 in the first iteration; this version does not.)
+Usage: python GRASP.py <instance.dat> [<output.sol>] [--alpha A] [--time SEC] [--seed S]
+                       [--k K] [--no-ls] [--verbose]
+The default alpha is 0.1; the tuned value is 0.002, so pass --alpha 0.002.
 """
 
 import argparse
@@ -41,42 +20,46 @@ from Greedy import Instance, _Solver
 from LocalSearch import LocalSearch
 
 
-# Inherits from the parent abstract solver.
 class Solver_GRASP(_Solver):
     def __init__(self, config, instance):
         super().__init__(config, instance)
         self.rng = Random(getattr(config, "seed", None))
         self.iterations = 0
-        self.failures = 0
+        self.failures = 0                                # constructions that found no feasible solution
         self.timeToBest = None
 
     def _selectCandidate(self, q, alpha):
+        """Builds the RCL on a log scale: keeps the candidates at most (q_max / q_min)^alpha
+        times more expensive than the cheapest one, then picks one of them at random.
+        alpha = 0: greedy (random among ties); alpha = 1: any candidate.
+        The log scale keeps alpha meaningful when a few candidates are very expensive.
+        Unlike the lab template, the first iteration does not force alpha = 0."""
         # candidates = segments with a finite cost
         cand = np.flatnonzero(q < inf)
         if len(cand) == 0:
             return None
         qc = q[cand]
 
-        # compute the boundary cost as a function of the minimum and maximum costs and alpha
         qMin, qMax = qc.min(), qc.max()
         if alpha == 1:
             rcl = cand
         elif qMin == 0:
-            rcl = cand[qc == 0]
+            rcl = cand[qc == 0]                          # candidates with no energy are always the best
         else:
             boundary = qMin * (qMax / qMin) ** alpha
-            rcl = cand[qc <= boundary * (1 + 1e-12)]        # tolerance for rounding of the power
+            rcl = cand[qc <= boundary * (1 + 1e-12)]     # tiny tolerance: the power may round down
 
-        # pick an element of the RCL at random
+        # pick one element of the RCL at random
         if len(rcl) == 0:
             return None
         i = int(rcl[self.rng.randrange(len(rcl))])
         return self.instance.getCandidateTable().getCandidate(i, q[i])
 
     def _greedyRandomizedConstruction(self, alpha):
-        """Returns the solution (infeasible if the construction fails),
+        """Same loop as the greedy, but the candidate is drawn from the RCL.
+        Returns the solution (infeasible if the construction fails),
         or None if the time limit is reached during the construction."""
-        # get an empty solution for the problem
+        # start from an empty solution
         solution = self.instance.createSolution()
         solution.initCandidates()
 
@@ -85,39 +68,41 @@ class Solver_GRASP(_Solver):
             if self.stopCriteria():
                 return None
 
-            # compute the cost of every feasible candidate
+            # cost of every candidate
             q = solution.findFeasibleCandidates()
 
-            # select a candidate from the RCL
+            # random candidate from the RCL
             candidate = self._selectCandidate(q, alpha)
 
-            # no candidate => no feasible solution found
+            # no candidate left: the construction fails
             if candidate is None:
                 solution.makeInfeasible()
                 return solution
 
-            # turn ON the periods of the candidate
+            # turn ON its periods
             solution.turnOn(candidate.s, candidate.e)
 
         solution.updateRuns()
         return solution
 
     def stopCriteria(self):
+        """True when the time limit is reached."""
         self.elapsedEvalTime = perf_counter() - self.startTime
         return perf_counter() >= self.startTime + self.config.maxExecTime
 
     def solve(self, **kwargs):
+        """Main GRASP loop: construction + local search, keep the best, until the time limit."""
         self.startTimeMeasure()
         endTime = self.startTime + self.config.maxExecTime
         alpha = self.config.alpha
-        incumbent, incumbentKey = None, None
+        incumbent, incumbentKey = None, None             # best solution so far
         self.writeLogLine(inf, 0)
 
         while not self.stopCriteria():
             solution = self._greedyRandomizedConstruction(alpha)
 
             if solution is None or not solution.isFeasible():
-                if self.stopCriteria():                  # cut by the time limit: not counted
+                if self.stopCriteria():                  # cut by the time limit: not counted as a failure
                     break
                 self.iterations += 1
                 self.failures += 1
@@ -128,6 +113,7 @@ class Solver_GRASP(_Solver):
                 localSearch = LocalSearch(self.config, self.instance)
                 solution = localSearch.solve(solution=solution, endTime=endTime, rng=self.rng)
 
+            # better = less energy; on a tie, more profit
             key = (solution.energy, -solution.profit)
             if incumbent is None or key < incumbentKey:
                 incumbent, incumbentKey = solution, key
@@ -148,6 +134,7 @@ def main():
     parser = argparse.ArgumentParser(description="GRASP (randomized greedy + local search)")
     parser.add_argument("instance")
     parser.add_argument("solution", nargs="?", default=None)
+    # NOTE: the alpha chosen by the tuning (part C.ii) is 0.002: remember to run with --alpha 0.002
     parser.add_argument("--alpha", type=float, default=0.1)
     parser.add_argument("--time", type=float, default=60.0, help="total time limit (s)")
     parser.add_argument("--seed", type=int, default=0)
