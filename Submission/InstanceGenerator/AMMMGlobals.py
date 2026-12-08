@@ -1,0 +1,2 @@
+class AMMMException(Exception):
+    pass

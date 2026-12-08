@@ -1,0 +1,21 @@
+# Candidate sizes are starting estimates, not guaranteed solve durations.
+instancesDirectory = output;
+fileNamePrefix = candidate;
+fileNameExtension = dat;
+numInstances = 8;
+
+minN = 200000;
+maxN = 6000000;
+minL = 2;
+maxL = 2;
+minU = 5;
+maxU = 5;
+
+minProfit = 1;
+maxProfit = 10;
+minEnergy = 1;
+maxEnergy = 10;
+feasibleProfitPercent = 90;
+
+periods = [ 200000 400000 1000000 2000000 3000000 4000000 5000000 6000000 ];
+targetMinutes = [ 1 2 5 10 15 20 25 30 ];

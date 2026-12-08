@@ -1,0 +1,22 @@
+# Instances for tuning the alpha parameter of GRASP (c.ii).
+# Same generation rules as benchmark.dat (L = 10, U = 30, P and E in 1..1000,
+# T = 50% of the profit of a known feasible schedule), size N = 10000.
+# Separate from the benchmark instances; fixed seed for reproducibility.
+instancesDirectory = output/tuning;
+fileNamePrefix = tune;
+fileNameExtension = dat;
+numInstances = 5;
+seed = 2026;
+
+minN = 10000;
+maxN = 10000;
+minL = 10;
+maxL = 10;
+minU = 30;
+maxU = 30;
+
+minProfit = 1;
+maxProfit = 1000;
+minEnergy = 1;
+maxEnergy = 1000;
+feasibleProfitPercent = 50;
