@@ -1,0 +1,370 @@
+\documentclass[a4paper,12pt]{article}
+
+% PACKAGES
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathreplacing}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+
+\geometry{margin=2.5cm}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\usepackage{pgfplots,graphicx,setspace}
+\pgfplotsset{compat=1.16}
+\setstretch{1.1}
+\begin{document}
+\begin{titlepage}\centering\vspace*{2cm}
+{\Huge\textbf{Algorithmic Methods for Mathematical Models}\par}\vspace{0.5cm}
+{\Large Course project\par}\vspace{2.5cm}
+{\Large Alessandro Fazio \par}
+{\Large Yu Xia\par}
+{\Large Jose Luis Pascual Sánchez\par}
+\vspace{0.5cm}{\large MIRI\par}\vfill{\large\today\par}
+\end{titlepage}
+\tableofcontents
+\newpage
+\section{Definition of the ILP Problem}
+%================================================
+
+\textit{Given:}
+\begin{itemize}
+    \item A planning horizon of $N$ discrete time periods, indexed by $i = 1,\dots,N$
+    \item A machine that is either ON or OFF in each period, with minimum run length $L$ and maximum run length $U$ ($1 \le L \le U \le N$)
+    \item For each period $i$, an energy consumption $E_i$ and a profit $P_i$ when the machine is ON
+    \item A minimum profit threshold $T$
+\end{itemize}
+
+\noindent \textit{Find} the periods in which the machine is ON so that:
+\begin{itemize}
+    \item Every continuous ON run lasts at least $L$ and at most $U$ periods
+    \item The machine is OFF before period $1$ and right after period $N$
+    \item The total profit is at least $T$
+    \item The total energy consumption is minimized
+\end{itemize}
+
+\subsubsection*{Input Parameters}
+
+\noindent
+\begin{tabularx}{\linewidth}{@{} L{1cm} Y @{}}
+ $N$ & Number of time periods \\
+ $L$ & Minimum run length (consecutive ON periods) \\
+ $U$ & Maximum run length (consecutive ON periods) \\
+ $T$ & Minimum profit threshold \\
+ $P_i$ & Profit obtained if the machine is ON in period $i$, for $i = 1,\dots,N$ \\
+ $E_i$ & Energy consumed if the machine is ON in period $i$, for $i = 1,\dots,N$ \\
+\end{tabularx}
+
+\subsubsection*{Decision Variables}
+
+\noindent
+\begin{tabularx}{\linewidth}{@{} L{1cm} Y @{}}
+ $x_i$ & Binary. Equal to 1 if the machine is ON in period $i$; 0 otherwise, for $i = 0,\dots,N$. \\
+\end{tabularx}
+
+\medskip
+\noindent Period $0$ is an auxiliary period that represents the state before the horizon. It is fixed to OFF (constraint 1), which gives the boundary condition at the start. There is no variable for period $N+1$: the boundary condition at the end is enforced by constraint 3.
+
+\subsubsection*{Objective Function}
+
+\begin{equation}
+    \text{minimize } \sum_{i=1}^{N} E_i \, x_i
+\end{equation}
+
+\subsubsection*{Constraints}
+
+\begin{enumerate}
+
+    \item \textbf{Initial boundary condition:} the machine is OFF before period 1.
+    \begin{equation}
+        x_0 \le 0
+    \end{equation}
+
+    \item \textbf{Minimum run length:} if the machine is switched ON at period $i$ (that is, $x_i = 1$ and $x_{i-1} = 0$), it must also be ON in periods $i+1,\dots,i+L-1$. If $x_i - x_{i-1} \le 0$ the constraint is trivially satisfied.
+    \begin{equation}
+        x_i - x_{i-1} \le x_j
+        \quad \forall i \in \{1,\dots,N-L+1\},\
+        \forall j \in \{i+1,\dots,i+L-1\}
+    \end{equation}
+
+    \item \textbf{Final boundary condition:} the machine must be OFF right after period $N$. A run that starts at period $i > N-L+1$ cannot last $L$ periods before time $N$, so no run may start there: the machine can only be ON in $i$ if it was already ON in $i-1$.
+    \begin{equation}
+        x_i \le x_{i-1}
+        \quad \forall i \in \{N-L+2,\dots,N\}
+    \end{equation}
+
+    \item \textbf{Maximum run length:} any window of $U+1$ consecutive periods contains at least one OFF period.
+    \begin{equation}
+        \sum_{j=i}^{i+U} x_j \le U
+        \quad \forall i \in \{1,\dots,N-U\}
+    \end{equation}
+
+    \item \textbf{Minimum profit:}
+    \begin{equation}
+        \sum_{i=1}^{N} P_i \, x_i \ge T
+    \end{equation}
+
+    \item \textbf{Domain:}
+    \begin{equation}
+        x_i \in \{0,1\}
+        \quad \forall i \in \{0,\dots,N\}
+    \end{equation}
+
+\end{enumerate}
+
+
+
+\section{Heuristics}
+We use three heuristics: a greedy constructive algorithm, the greedy followed by a local search, and GRASP. A solution is a sorted list of ON runs $[a,b]$ with $L \le b-a+1 \le U$ and at least one OFF period between runs. Prefix sums of $P$ and $E$ give the profit $P(s,e)$ and energy $E(s,e)$ of any segment in constant time.
+
+\subsection{Greedy}
+A candidate is a segment $[s,e]$ of OFF periods, of length at most $U$ and with $P(s,e)>0$, that can be turned ON. It merges with the adjacent runs, and it is feasible if the merged run has length in $[L,U]$. This single rule covers opening a run, extending it and joining two runs. With $R=T-profit$, the greedy cost (to be minimized) is
+\begin{equation}
+q(s,e)=\frac{E(s,e)}{\min\{P(s,e),R\}}
+\end{equation}
+The minimum avoids rewarding profit beyond what is still needed. Ties are broken by lower energy, higher profit, smaller $s$ and shorter length. The costs of all $N \cdot U$ segments are stored in arrays, and after each step only the candidates near the merged run are updated.
+
+\begin{algorithm}[H]
+\caption{Greedy Construction}
+\begin{algorithmic}[1]
+\State $S \gets \emptyset$, $C \gets$ feasible candidates of $S$
+\While{$profit(S) < T$}
+    \If{$C$ is empty} \State \Return construction failure \EndIf
+    \State $[s,e] \gets \arg\min_{c \in C} q(c)$
+    \State Turn ON periods $s,\dots,e$ in $S$
+    \State Update the candidates near the merged run
+\EndWhile
+\State \Return $S$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Greedy + Local Search}
+The local search is a Variable Neighbourhood Descent (VND). A move is improving if the profit stays at least $T$ and either $\Delta E<0$, or $\Delta E=0$ and $\Delta P>0$. The \emph{zone} of a run is the interval where it can be placed while keeping one OFF period from its neighbours. The five neighbourhoods are:
+\begin{itemize}
+    \item $N_0$ (Trim): remove a run, or cut periods from one of its ends. The best move over all runs is applied.
+    \item $N_1$ (Shift): move a run inside its zone without changing its length.
+    \item $N_2$ (Resize): replace $[a,b]$ by $[a',b']$ inside its zone, with $a' \ge a-U$ and $b' \le b+U$.
+    \item $N_3$ (Relocate): remove a run and, if the profit drops below $T$, insert a cheap block elsewhere that recovers it.
+    \item $N_4$ (Exchange): shrink or remove run $i$ and extend run $j$, with $|i-j|\le K=3$.
+\end{itemize}
+In $N_1$--$N_4$ the runs are visited in random order and the best improving move found for each run is applied. After any improvement the search returns to $N_0$.
+
+\begin{algorithm}[H]
+\caption{Local Search (VND)}
+\begin{algorithmic}[1]
+\State $k \gets 0$
+\While{$k \le 4$ and time limit not reached}
+    \If{\Call{Explore}{$S, N_k$} improves $S$} \State $k \gets 0$
+    \Else \State $k \gets k+1$
+    \EndIf
+\EndWhile
+\State \Return $S$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Explore $N_1$ (Shift) and $N_2$ (Resize)}
+\begin{algorithmic}[1]
+\ForAll{runs $r \in S$, in random order}
+    \State $M \gets$ improving moves $r \to r'$ of the neighbourhood
+    \If{$M \neq \emptyset$} \State Apply the move in $M$ with minimum $(\Delta E,-\Delta P)$ \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+$N_0$ uses the same criterion, but applies only the single best move among all runs.
+
+\begin{algorithm}[H]
+\caption{Explore $N_3$ (Relocate)}
+\begin{algorithmic}[1]
+\State $B \gets$ free blocks of $S$, sorted by profit
+\ForAll{runs $r \in S$, in random order}
+    \State $need \gets T-(profit(S)-P(r))$
+    \If{$need \le 0$}
+        \State Remove $r$ if $E(r)>0$
+    \Else
+        \State $c_1 \gets$ minimum energy block of $B$ with $P \ge need$, if it still fits
+        \State $c_2 \gets$ minimum energy block around $r$, inside its zone, with $P \ge need$
+        \State $c \gets$ best of $c_1, c_2$
+        \If{replacing $r$ by $c$ is improving} \State Replace $r$ by $c$ \EndIf
+    \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Explore $N_4$ (Exchange)}
+\begin{algorithmic}[1]
+\ForAll{runs $i \in S$, in random order}
+    \ForAll{runs $j \neq i$ with $|i-j| \le K$}
+        \ForAll{shrinks (or removal) $i'$ of $i$}
+            \State Find the best extension $j'$ of $j$ with $profit(S)+\Delta P_i+\Delta P_j \ge T$
+        \EndFor
+    \EndFor
+    \State Apply the best improving pair $(i',j')$, if any
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The extensions of $j$ are sorted by $\Delta P$ and suffix minima are stored, so the best partner of each shrink is found by binary search.
+
+\subsection{GRASP}
+Each iteration builds a randomized greedy solution and improves it with the previous local search. The candidates and the cost $q$ are the same as in the greedy. Let $q_{\min}$ and $q_{\max}$ be the extreme costs among the feasible candidates $C$. The Restricted Candidate List is
+\begin{equation}
+RCL=\{c \in C : q(c) \le q_{\min}\,(q_{\max}/q_{\min})^{\alpha}\}
+\end{equation}
+which is the usual threshold applied to $\ln q$. The logarithmic scale keeps $\alpha$ meaningful when a few candidates have very large costs. If $q_{\min}=0$, the RCL contains the candidates with $q=0$ (all of $C$ when $\alpha=1$). With $\alpha=0$ the choice is greedy with random tie breaking, and with $\alpha=1$ it is completely random.
+
+\begin{algorithm}[H]
+\caption{GRASP Construction}
+\begin{algorithmic}[1]
+\State $S \gets \emptyset$
+\While{$profit(S) < T$}
+    \State $C \gets$ feasible candidates of $S$
+    \If{$C$ is empty} \State \Return construction failure \EndIf
+    \State Build $RCL$ from $C$ using $\alpha$
+    \State Turn ON a candidate chosen uniformly at random from $RCL$
+\EndWhile
+\State \Return $S$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{GRASP}
+\begin{algorithmic}[1]
+\State $best \gets \emptyset$
+\While{time limit not reached}
+    \State $S \gets$ \Call{Construction}{$\alpha$}
+    \If{$S$ is feasible}
+        \State $S \gets$ \Call{LocalSearch}{$S$}
+        \If{$best=\emptyset$ or $(E(S),-P(S))$ is better than that of $best$} \State $best \gets S$ \EndIf
+    \EndIf
+\EndWhile
+\State \Return $best$
+\end{algorithmic}
+\end{algorithm}
+\section{Instance Generation and Parameter Tuning}
+\subsection{Instance generator}
+For a given size $N$, the generator fixes $L=10$ and $U=30$ and draws each $P_i$ and $E_i$ uniformly from the integers in $[1,1000]$. To set $T$, it builds a feasible schedule with blocks of $U$ ON periods separated by one OFF period (a final block shorter than $L$ is dropped) and takes half of its profit, rounded down. This guarantees that every instance is feasible.
+
+\subsection{Tuning of $\alpha$}
+We generated five tuning instances with $N=10{,}000$, different from the benchmark ones. For ten values of $\alpha$, GRASP with local search was run for 60 seconds on each instance with seeds 1, 2 and 3 (150 runs, up to six at a time). The gap of a run with energy $E$ is $100(E-E_{ref})/E_{ref}$, where $E_{ref}$ is the best energy found for that instance in its 30 runs. Best hits counts the runs that reached it.
+
+The values are concentrated near zero because the RCL grows very fast. In a greedy construction on one instance, its median size was 7 for $\alpha=0.001$, 17 for $0.002$ and 149 for $0.01$. For $\alpha=0.2$ it held about 96,000 of the 103,000 feasible candidates.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{cccccc}
+\toprule
+$\alpha$ & Mean gap (\%) & Std. (pp) & Best hits & Iterations & Time to best (s) \\
+\midrule
+0 & 0.0484 & 0.0310 & 0 & 58.3 & 6.17 \\
+0.001 & 0.0303 & 0.0276 & 1 & 58.3 & 22.65 \\
+0.002 & 0.0116 & 0.0112 & 4 & 54.6 & 31.06 \\
+0.005 & 0.0362 & 0.0278 & 0 & 52.2 & 33.46 \\
+0.01 & 0.1337 & 0.0270 & 0 & 43.5 & 31.92 \\
+0.02 & 0.3812 & 0.0529 & 0 & 31.1 & 30.13 \\
+0.03 & 0.5744 & 0.0536 & 0 & 26.3 & 33.23 \\
+0.05 & 0.8758 & 0.1244 & 0 & 20.6 & 29.34 \\
+0.1 & 1.6219 & 0.2402 & 0 & 15.5 & 29.56 \\
+0.2 & 2.3690 & 0.2821 & 0 & 12.0 & 29.69 \\
+\bottomrule
+\end{tabular}
+\caption{Tuning results (15 runs per value of $\alpha$)}
+\end{table}
+\begin{figure}[H]
+\centering\small
+\begin{tikzpicture}\begin{axis}[width=0.85\textwidth,height=5.5cm,symbolic x coords={0,0.001,0.002,0.005,0.01,0.02,0.03,0.05,0.1,0.2},xtick=data,xlabel={$\alpha$},ylabel={Mean gap (\%)},tick label style={font=\scriptsize},label style={font=\scriptsize}]\addplot[blue,mark=*] coordinates {(0,0.0484)(0.001,0.0303)(0.002,0.0116)(0.005,0.0362)(0.01,0.1337)(0.02,0.3812)(0.03,0.5744)(0.05,0.8758)(0.1,1.6219)(0.2,2.3690)};\end{axis}\end{tikzpicture}
+\caption{Mean gap for each value of $\alpha$}
+\end{figure}
+
+We chose $\alpha=0.002$, which has the lowest mean gap and standard deviation and beats $\alpha=0$ in 12 of the 15 paired runs. For larger values the gap increases and fewer iterations fit in the time limit.
+
+\section{Performance}
+\subsection{CPLEX results}
+We generated eight instances from $N=5{,}000$ to $N=40{,}000$ in steps of 5,000. CPLEX was run with a time limit of 1,800 seconds and a relative MIP gap tolerance of 1\%. All runs stopped because the tolerance was met. Six instances take between 1 and 30 minutes; the two smallest (about 7 and 59 seconds) are kept as small cases.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{rrrrr}
+\toprule
+$N$ & Energy & Lower bound & MIP gap (\%) & Time (s) \\
+\midrule
+5000 & 820434 & 814224.6 & 0.757 & 7.05 \\
+10000 & 1612950 & 1610786.3 & 0.134 & 58.92 \\
+15000 & 2408986 & 2404666.3 & 0.179 & 153.45 \\
+20000 & 3217090 & 3216155.9 & 0.029 & 171.75 \\
+25000 & 4025780 & 4019332.3 & 0.160 & 352.00 \\
+30000 & 4834506 & 4830037.3 & 0.092 & 678.06 \\
+35000 & 5642865 & 5637072.6 & 0.103 & 1375.17 \\
+40000 & 6434935 & 6431365.9 & 0.055 & 789.89 \\
+\bottomrule
+\end{tabular}
+\caption{CPLEX results (MIP gap relative to the incumbent)}
+\end{table}
+
+\subsection{Comparison with the heuristics}
+Greedy was run once per instance. Greedy+LS and GRASP were run with seeds 1, 2 and 3 and we report means. GRASP used $\alpha=0.002$ and a time budget of $60N/10{,}000$ seconds. Greedy times exclude reading the input. Quality is measured as $100(E-LB)/LB$, with $LB$ the CPLEX lower bound.
+\begin{table}[H]
+\centering\small
+\resizebox{\textwidth}{!}{\begin{tabular}{rcccccccc}
+\toprule
+$N$ & CPLEX & G & G+LS & GRASP & CPLEX & G & G+LS & GRASP \\
+\midrule
+5000 & 0.763 & 0.352 & 0.352 & 0.249 & 7.05 & 0.073 & 0.186 & 30 \\
+10000 & 0.134 & 0.343 & 0.340 & 0.270 & 58.92 & 0.239 & 0.647 & 60 \\
+15000 & 0.180 & 0.312 & 0.306 & 0.269 & 153.45 & 0.517 & 1.169 & 90 \\
+20000 & 0.029 & 0.362 & 0.359 & 0.306 & 171.75 & 0.900 & 1.759 & 120 \\
+25000 & 0.160 & 0.349 & 0.349 & 0.316 & 352.00 & 1.355 & 1.906 & 150 \\
+30000 & 0.093 & 0.365 & 0.361 & 0.338 & 678.06 & 1.953 & 3.219 & 180 \\
+35000 & 0.103 & 0.346 & 0.339 & 0.333 & 1375.17 & 2.763 & 4.588 & 210 \\
+40000 & 0.056 & 0.407 & 0.394 & 0.378 & 789.89 & 3.760 & 5.475 & 240 \\
+\bottomrule
+\end{tabular}}
+\caption{Gap to the lower bound in \% (columns 2--5) and time in seconds (columns 6--9). G: Greedy}
+\end{table}
+\begin{figure}[H]
+\centering\small
+\begin{tikzpicture}\begin{axis}[width=0.72\textwidth,height=5.5cm,xlabel={$N$ (thousands)},ylabel={Gap to lower bound (\%)},legend pos=outer north east,legend style={font=\scriptsize},tick label style={font=\scriptsize},label style={font=\scriptsize}]
+\addplot[black,mark=*] coordinates {(5,0.763)(10,0.134)(15,0.180)(20,0.029)(25,0.160)(30,0.093)(35,0.103)(40,0.056)};\addlegendentry{CPLEX}
+\addplot[red,mark=square*] coordinates {(5,0.352)(10,0.343)(15,0.312)(20,0.362)(25,0.349)(30,0.365)(35,0.346)(40,0.407)};\addlegendentry{Greedy}
+\addplot[orange,mark=triangle*] coordinates {(5,0.352)(10,0.340)(15,0.306)(20,0.359)(25,0.349)(30,0.361)(35,0.339)(40,0.394)};\addlegendentry{Greedy+LS}
+\addplot[blue,mark=diamond*] coordinates {(5,0.249)(10,0.270)(15,0.269)(20,0.306)(25,0.316)(30,0.338)(35,0.333)(40,0.378)};\addlegendentry{GRASP}
+\end{axis}\end{tikzpicture}
+\caption{Solution quality as a function of $N$}
+\end{figure}
+\begin{figure}[H]
+\centering\small
+\begin{tikzpicture}\begin{axis}[width=0.72\textwidth,height=5.5cm,xlabel={$N$ (thousands)},ylabel={Time (s)},legend pos=outer north east,legend style={font=\scriptsize},tick label style={font=\scriptsize},label style={font=\scriptsize},ymode=log]
+\addplot[black,mark=*] coordinates {(5,7.05)(10,58.92)(15,153.45)(20,171.75)(25,352.00)(30,678.06)(35,1375.17)(40,789.89)};\addlegendentry{CPLEX}
+\addplot[red,mark=square*] coordinates {(5,0.073)(10,0.239)(15,0.517)(20,0.900)(25,1.355)(30,1.953)(35,2.763)(40,3.760)};\addlegendentry{Greedy}
+\addplot[orange,mark=triangle*] coordinates {(5,0.186)(10,0.647)(15,1.169)(20,1.759)(25,1.906)(30,3.219)(35,4.588)(40,5.475)};\addlegendentry{Greedy+LS}
+\addplot[blue,mark=diamond*] coordinates {(5,30)(10,60)(15,90)(20,120)(25,150)(30,180)(35,210)(40,240)};\addlegendentry{GRASP}
+\end{axis}\end{tikzpicture}
+\caption{Computation time (logarithmic scale); for GRASP it is the fixed budget}
+\end{figure}
+
+\subsection{Discussion}
+\textbf{Quality.} CPLEX obtains the lowest energy on seven instances. The exception is $N=5{,}000$, where it stopped with a 0.76\% gap, within the tolerance, and the three heuristics found better solutions. GRASP is better than Greedy+LS at every size, although its advantage generally shrinks as $N$ grows, since the mean number of iterations falls from about 95 to 21. The local search alone adds little to the greedy (at most 0.013 percentage points).
+
+\textbf{Time.} Greedy takes less than 3.8 seconds on all instances, between 97 and 498 times less than CPLEX. A log-log fit gives runtime exponents of 2.37 for CPLEX (2.15 without the smallest instance) and 1.89 for Greedy. The GRASP budget is below the CPLEX time for $N \ge 15{,}000$, and its best solution was found on average after 12.75 to 114.47 seconds.
+
+\textbf{Validation.} All 214 solutions (150 from tuning and 64 from the benchmark) passed \texttt{checker.py} and an additional check of the OFF period between runs.
+
+\textbf{Conclusion.} All mean heuristic gaps are within 0.41\% of the lower bound. Greedy is a good choice when time matters, and GRASP gives a small improvement at a higher cost. CPLEX gives the best solutions on most of these instances, but needs much more time on the large ones.
+
+\section*{Annex: Execution Instructions}
+\addcontentsline{toc}{section}{Annex: Execution Instructions}
+The heuristics are written in Python and require NumPy.
+\begin{verbatim}
+TODO: Execution guide
+\end{verbatim}
+TODO: add the commands for the OPL model and the instance generator.
+\end{document}

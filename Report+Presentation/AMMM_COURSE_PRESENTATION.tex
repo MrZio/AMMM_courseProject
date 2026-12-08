@@ -1,0 +1,482 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% ==============================================================================
+% PACKAGES AND CONFIGURATION
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{arrows.meta, positioning, decorations.pathreplacing, shapes.geometric, calc, backgrounds}
+
+% Clean modern theme
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+
+% Custom color palette
+\definecolor{NavyPrimary}{RGB}{15, 23, 42}
+\definecolor{SkyAccent}{RGB}{2, 132, 199}
+\definecolor{AmberAccent}{RGB}{217, 119, 6}
+\definecolor{EmeraldGood}{RGB}{16, 185, 129}
+\definecolor{RoseBad}{RGB}{225, 29, 72}
+\definecolor{SlateBg}{RGB}{241, 245, 249}
+\definecolor{SlateBorder}{RGB}{148, 163, 184}
+
+\setbeamercolor{structure}{fg=NavyPrimary}
+\setbeamercolor{frametitle}{bg=NavyPrimary, fg=white}
+\setbeamercolor{title}{fg=white, bg=NavyPrimary}
+\setbeamercolor{palette primary}{bg=NavyPrimary, fg=white}
+\setbeamercolor{palette secondary}{bg=SkyAccent, fg=white}
+\setbeamercolor{palette tertiary}{bg=NavyPrimary, fg=white}
+\setbeamercolor{block title}{bg=SkyAccent, fg=white}
+\setbeamercolor{block body}{bg=SlateBg, fg=NavyPrimary}
+
+% Reusable TikZ styles
+\tikzset{
+    period/.style={rectangle, draw=SlateBorder, minimum width=0.75cm, minimum height=0.6cm, font=\scriptsize\bfseries, fill=white},
+    onblock/.style={period, fill=SkyAccent!25, draw=SkyAccent, text=NavyPrimary},
+    newon/.style={period, fill=EmeraldGood!30, draw=EmeraldGood, text=NavyPrimary},
+    remblock/.style={period, fill=RoseBad!20, draw=RoseBad, text=RoseBad, dashed},
+    auxperiod/.style={period, fill=SlateBg, draw=SlateBorder, dashed, text=gray},
+    codebox/.style={rectangle, rounded corners=3pt, draw=SlateBorder, fill=SlateBg, align=left, font=\ttfamily\scriptsize, inner sep=6pt}
+}
+
+% Metadata
+\title[Machine Scheduling]{Machine Scheduling}
+\subtitle{Algorithmic Methods for Mathematical Models}
+\author{Alessandro Fazio, Yu Xia, Jose Luis Pascual}
+\date{\today}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE & OUTLINE
+% ==============================================================================
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+    \tableofcontents
+\end{frame}
+
+% ==============================================================================
+% SECTION 1: PROBLEM DEFINITION & PARAMETERS
+% ==============================================================================
+\section{Problem Definition and Parameters}
+
+\begin{frame}{Input Parameters}
+    \begin{center}
+        \begin{tabular}{@{}ll@{}}
+            \toprule
+            \textbf{Symbol} & \textbf{Description} \\
+            \midrule
+            $N$ & Planning horizon ($i \in \{1,\dots,N\}$) \\
+            $L$ & \textbf{Minimum} continuous ON run length \\
+            $U$ & \textbf{Maximum} continuous ON run length \\
+            $T$ & Minimum total profit threshold \\
+            $P_i$ & Profit obtained when ON in period $i$ \\
+            $E_i$ & Energy consumed when ON in period $i$ \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Example}
+            \textbf{Example ($N=6, L=2, U=5, T=14$):}
+            \vspace{0.25cm}
+            \begin{center}
+            \begin{tikzpicture}[scale=0.82]
+                % Row labels
+                \node[anchor=east, font=\scriptsize\bfseries] at (-0.1, 1.4) {Period $i$};
+                \node[anchor=east, font=\scriptsize\bfseries, text=SkyAccent] at (-0.1, 0.8) {Profit $P_i$};
+                \node[anchor=east, font=\scriptsize\bfseries, text=AmberAccent] at (-0.1, 0.2) {Energy $E_i$};
+                \node[anchor=east, font=\scriptsize\bfseries, text=EmeraldGood] at (-0.1, -0.6) {Optimal};
+
+                % Example data
+                \foreach \i/\p/\e/\st in {1/1/1/1, 2/9/2/1, 3/1/2/1, 4/3/3/1, 5/4/3/0, 6/5/3/0} {
+                    \node[period, minimum width=0.82cm] at (\i*0.92, 1.4) {\i};
+                    \node[period, minimum width=0.82cm, text=SkyAccent] at (\i*0.92, 0.8) {\p};
+                    \node[period, minimum width=0.82cm, text=AmberAccent] at (\i*0.92, 0.2) {\e};
+                    \ifnum\st=1
+                        \node[newon, minimum width=0.82cm] at (\i*0.92, -0.6) {ON};
+                    \else
+                        \node[period, minimum width=0.82cm, text=gray] at (\i*0.92, -0.6) {OFF};
+                    \fi
+                }
+
+                % Optimal block brace
+                \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, EmeraldGood] 
+                    (0.5, -1.0) -- (4.1, -1.0) 
+                    node[midway, below=6pt, font=\scriptsize, align=center, text=NavyPrimary] 
+                    {Block $[1,4]$: Length $4 \in [2,5]$\\$\sum P_i = 14 \ge T \mid \sum E_i = \mathbf{8}$ (Min)};
+            \end{tikzpicture}
+            \end{center}
+\end{frame}
+
+% ==============================================================================
+% SECTION 2: ILP MODEL & GRAPHICAL CONSTRAINTS
+% ==============================================================================
+\section{ILP Model}
+
+\begin{frame}
+\begin{center}
+    {\Huge \textbf{ILP Model}}
+\end{center}
+\end{frame}
+
+\begin{frame}{Decision Variables}
+    \begin{block}{Binary Decision Variables}
+        $$x_i \in \{0,1\} \quad \forall i \in \{0, 1, \dots, N\}$$
+    \end{block}
+    \vspace{0.3cm}
+    \begin{itemize}
+        \item $x_i = 1$: the machine is \textbf{ON} during time period $i$
+        \item $x_i = 0$: the machine is \textbf{OFF} during time period $i$
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Objective Function}
+    \begin{block}{Minimize Total Energy Consumption}
+        $$\text{minimize} \quad \sum_{i=1}^{N} E_i \, x_i$$
+    \end{block}
+    \vspace{0.4cm}
+    \begin{itemize}
+        \item Each period $i \in \{1,\dots,N\}$ in which the machine runs ($x_i = 1$) incurs an energy cost $E_i$
+        \item The auxiliary variable $x_0$ does not contribute to the objective function
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Constraint 1: Initial Boundary Condition}
+    $$x_0 \le 0$$
+    
+    \vspace{0.4cm}
+    \centering
+    \begin{tikzpicture}[scale=1.1]
+        \node[auxperiod, minimum width=1.4cm] (x0) at (0,0) {$x_0 = 0$};
+        \node[onblock, minimum width=1.4cm, right=0.25cm of x0] (x1) {$x_1 = 1$};
+        \node[onblock, minimum width=1.4cm, right=0.25cm of x1] (x2) {$x_2 = 1$};
+        \draw[-{Stealth}, thick, AmberAccent] (x0.north) to[bend left=35] node[above, font=\scriptsize\bfseries] {Valid startup transition ($x_1 - x_0 = 1$)} (x1.north);
+    \end{tikzpicture}
+    
+    \vspace{0.4cm}
+    \small Ensures the machine is \textbf{OFF} before period $1$, allowing startup detection at $i=1$.
+\end{frame}
+
+\begin{frame}{Constraint 2: Minimum Run Length ($L$)}
+    $$x_i - x_{i-1} \le x_j \quad \forall i \in \{1,\dots,N-L+1\},\ \forall j \in \{i+1,\dots,i+L-1\}$$
+    
+    \vspace{0.3cm}
+    \centering
+    \begin{tikzpicture}[scale=1.05]
+        % Active Case
+        \node[anchor=east, font=\scriptsize\bfseries] at (-0.3, 1.2) {Case 1: Startup ($x_{i-1}=0, x_i=1$)};
+        \node[period, minimum width=1.1cm] (im1) at (0.5, 1.2) {$x_{i-1}=0$};
+        \node[onblock, minimum width=1.1cm] (i) at (1.8, 1.2) {$x_i=1$};
+        \node[newon, minimum width=1.1cm] (ip1) at (3.1, 1.2) {$x_{i+1}=1$};
+        \node[font=\bfseries] (dots) at (4.1, 1.2) {$\dots$};
+        \node[newon, minimum width=1.3cm] (ipL) at (5.2, 1.2) {$x_{i+L-1}=1$};
+        
+        \draw[-{Stealth}, thick, SkyAccent] (i.north) to[bend left=25] node[above, font=\scriptsize] {Forces $1 \le x_j$} (ip1.north);
+        \draw[-{Stealth}, thick, SkyAccent] (i.north) to[bend left=22] (ipL.north);
+
+        % Inactive Case
+        \node[anchor=east, font=\scriptsize\bfseries] at (-0.3, -0.3) {Case 2: No startup ($x_i - x_{i-1} \le 0$)};
+        \node[onblock, minimum width=1.1cm] at (0.5, -0.3) {$x_{i-1}=1$};
+        \node[onblock, minimum width=1.1cm] at (1.8, -0.3) {$x_i=1$};
+        \node[period, minimum width=1.1cm] at (3.1, -0.3) {$x_{i+1} \in \{0,1\}$};
+        \node[font=\scriptsize, text=gray, anchor=west] at (4.0, -0.3) {$\leftarrow$ LHS $\le 0$: trivially satisfied};
+    \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Constraint 3: Final Boundary Condition}
+    $$x_i \le x_{i-1} \quad \forall i \in \{N-L+2, \dots, N\}$$
+    
+    \vspace{0.3cm}
+    \centering
+    \begin{tikzpicture}[scale=1.1]
+        \node[period, minimum width=1.2cm] (xn2) at (0,0) {$N-2$};
+        \node[remblock, minimum width=1.2cm, right=0.2cm of xn2] (xn1) {$N-1$};
+        \node[remblock, minimum width=1.2cm, right=0.2cm of xn1] (xn) {$N$};
+        \node[auxperiod, minimum width=1.2cm, right=0.2cm of xn] (xend) {END};
+        
+        \draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick, RoseBad] 
+            (xn1.south west) -- (xn.south east) 
+            node[midway, below=8pt, font=\scriptsize, align=center] {Forbidden startup zone ($L=3$ example)\\($< L$ periods remaining before horizon end)};
+    \end{tikzpicture}
+    
+    \vspace{0.3cm}
+    \small A run starting at $i > N-L+1$ cannot reach length $L$ before $N$, so the machine cannot turn ON in the last $L-1$ periods.
+\end{frame}
+
+\begin{frame}{Constraint 4: Maximum Run Length ($U$)}
+    $$\sum_{j=i}^{i+U} x_j \le U \quad \forall i \in \{1,\dots,N-U\}$$
+
+    \vspace{0.3cm}
+    \centering
+    \begin{tikzpicture}[scale=1.05]
+        \node[anchor=east, font=\scriptsize\bfseries] at (-0.2, 0.5) {Sliding window of size $U+1$:};
+        
+        \node[onblock, minimum width=1.1cm] (w1) at (0.6, 0.5) {$x_i=1$};
+        \node[onblock, minimum width=1.1cm] (w2) at (1.9, 0.5) {$x_{i+1}=1$};
+        \node[font=\bfseries] at (2.9, 0.5) {$\dots$};
+        \node[onblock, minimum width=1.3cm] (wU) at (4.0, 0.5) {$x_{i+U-1}=1$};
+        \node[remblock, minimum width=1.2cm] (wU1) at (5.5, 0.5) {$x_{i+U}=0$};
+
+        % Window box
+        \draw[thick, AmberAccent, rounded corners=4pt] (-0.1, 0.0) rectangle (6.25, 1.05);
+        \node[above, font=\scriptsize\bfseries, text=AmberAccent] at (3.05, 1.1) {Window of $U + 1$ consecutive periods};
+        
+        \node[below=0.3cm of wU1, font=\scriptsize, text=RoseBad, align=center] {At least one period\\must be \textbf{OFF} ($0$)};
+    \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Constraint 5: Minimum Profit Threshold ($T$)}
+    $$\sum_{i=1}^{N} P_i \, x_i \ge T$$
+
+    \vspace{0.4cm}
+    \small Guarantees that the selected ON periods generate at least the minimum required profit $T$.
+\end{frame}
+
+\section{Heuristic Algorithms}
+
+\begin{frame}[plain]
+\begin{center}
+    {\Huge \textbf{Heuristics}}
+\end{center}
+\end{frame}
+
+\begin{frame}{Greedy Construction}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{tikzpicture}\node[codebox,text width=6.5cm,font=\scriptsize]{$S\gets\emptyset$\\
+\textbf{while} $profit<T$:\\
+\quad $C\gets$ feasible candidates $[s,e]$\\
+\quad \textbf{if} $C=\emptyset$: \textbf{return} failure\\
+\quad $[s,e]\gets\arg\min_{c\in C}q(c)$\\
+\quad turn ON $s..e$, update nearby candidates\\
+\textbf{return} $S$};\end{tikzpicture}
+
+\smallskip\footnotesize $q(s,e)=\dfrac{E(s,e)}{\min\{P(s,e),\,T-profit\}}$\quad Feasible: merged run length in $[L,U]$
+\end{column}
+\begin{column}{0.48\textwidth}\centering
+\begin{tikzpicture}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,0.55) {Partial solution ($L=2$, $U=4$)};
+\foreach \st [count=\i] in {period,onblock,onblock,period,period,period,period,period,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-0.00) {\i};}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,-0.80) {Open a new run};
+\foreach \st [count=\i] in {period,onblock,onblock,period,period,newon,newon,period,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-1.35) {\i};}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,-2.15) {Extend a run};
+\foreach \st [count=\i] in {period,onblock,onblock,newon,period,period,period,period,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-2.70) {\i};}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,-3.50) {Join two runs};
+\foreach \st [count=\i] in {period,onblock,onblock,newon,newon,onblock,onblock,period,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-4.05) {\i};}\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+\begin{frame}{Local Search: VND}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{tikzpicture}\node[codebox,text width=6.5cm,font=\scriptsize]{$k\gets 0$\\
+\textbf{while} $k\le 4$ and time left:\\
+\quad \textbf{if} Explore($S,N_k$) improves:\\
+\quad \quad $k\gets 0$\\
+\quad \textbf{else}: $k\gets k+1$\\
+\textbf{return} $S$};\end{tikzpicture}
+
+\smallskip\footnotesize Improving: $profit\ge T$ and ($\Delta E<0$, or $\Delta E=0$ and $\Delta P>0$)
+\end{column}
+\begin{column}{0.48\textwidth}\centering
+\begin{tikzpicture}
+\node[draw=SkyAccent,fill=SlateBg,rounded corners,minimum width=3.2cm,font=\scriptsize] (n0) at (0,-0.0) {$N_0$: Trim};
+\node[draw=SkyAccent,fill=SlateBg,rounded corners,minimum width=3.2cm,font=\scriptsize] (n1) at (0,-0.8) {$N_1$: Shift};
+\node[draw=SkyAccent,fill=SlateBg,rounded corners,minimum width=3.2cm,font=\scriptsize] (n2) at (0,-1.6) {$N_2$: Resize};
+\node[draw=SkyAccent,fill=SlateBg,rounded corners,minimum width=3.2cm,font=\scriptsize] (n3) at (0,-2.4) {$N_3$: Relocate};
+\node[draw=SkyAccent,fill=SlateBg,rounded corners,minimum width=3.2cm,font=\scriptsize] (n4) at (0,-3.2) {$N_4$: Exchange};
+\draw[-{Stealth}] (n0)--(n1);
+\draw[-{Stealth}] (n1)--(n2);
+\draw[-{Stealth}] (n2)--(n3);
+\draw[-{Stealth}] (n3)--(n4);
+\foreach \k in {1,...,4} {\draw[-{Stealth},EmeraldGood] (n\k.east) to[bend right=45] (n0.east);}
+\node[font=\tiny,text=EmeraldGood] at (0,-3.7) {Improvement: back to $N_0$};\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+\begin{frame}{$N_0$ Trim, $N_1$ Shift, $N_2$ Resize}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{tikzpicture}\node[codebox,text width=6.5cm,font=\scriptsize]{\textbf{$N_0$:} best move over all runs:\\
+\quad remove the run or cut one end\\
+\textbf{$N_1,N_2$:}\\
+\textbf{for} each run $r$ (random order):\\
+\quad $M\gets$ improving moves $r\to r^\prime$\\
+\quad apply best $(\Delta E,-\Delta P)$ in $M$};\end{tikzpicture}
+
+\smallskip\footnotesize Runs stay inside their zone (one OFF period from neighbours)
+\end{column}
+\begin{column}{0.48\textwidth}\centering
+\begin{tikzpicture}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,0.55) {Current run};
+\foreach \st [count=\i] in {period,period,onblock,onblock,onblock,onblock,period,period,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-0.00) {\i};}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,-0.80) {Trim: cut one end};
+\foreach \st [count=\i] in {period,period,onblock,onblock,onblock,remblock,period,period,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-1.35) {\i};}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,-2.15) {Shift: same length};
+\foreach \st [count=\i] in {period,period,remblock,remblock,onblock,onblock,newon,newon,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-2.70) {\i};}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,-3.50) {Resize: new ends};
+\foreach \st [count=\i] in {period,period,remblock,onblock,onblock,onblock,newon,newon,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-4.05) {\i};}\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+\begin{frame}{$N_3$ Relocate}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{tikzpicture}\node[codebox,text width=6.5cm,font=\scriptsize]{\textbf{for} each run $r$ (random order):\\
+\quad $need\gets T-(profit-P(r))$\\
+\quad \textbf{if} $need\le 0$: remove $r$ if $E(r)>0$\\
+\quad \textbf{else}:\\
+\quad \quad $c\gets$ cheap block with $P\ge need$\\
+\quad \quad (free blocks or around $r$)\\
+\quad \quad \textbf{if} improving: replace $r$ by $c$};\end{tikzpicture}
+
+\smallskip\footnotesize 
+\end{column}
+\begin{column}{0.48\textwidth}\centering
+\begin{tikzpicture}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,0.55) {Before};
+\foreach \st [count=\i] in {period,onblock,onblock,onblock,period,period,period,period,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-0.00) {\i};}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,-0.80) {After: run moved elsewhere};
+\foreach \st [count=\i] in {period,remblock,remblock,remblock,period,period,period,newon,newon,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-1.35) {\i};}\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+\begin{frame}{$N_4$ Exchange}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{tikzpicture}\node[codebox,text width=6.5cm,font=\scriptsize]{\textbf{for} each run $i$ (random order):\\
+\quad \textbf{for} each run $j$, $0<|i-j|\le 3$:\\
+\quad \quad \textbf{for} each shrink/removal $i^\prime$ of $i$:\\
+\quad \quad \quad best extension $j^\prime$ of $j$ keeping $P\ge T$\\
+\quad apply best improving pair $(i^\prime,j^\prime)$};\end{tikzpicture}
+
+\smallskip\footnotesize Best partner found by binary search
+\end{column}
+\begin{column}{0.48\textwidth}\centering
+\begin{tikzpicture}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,0.55) {Runs $i$ and $j$};
+\foreach \st [count=\i] in {period,onblock,onblock,onblock,period,period,onblock,onblock,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-0.00) {\i};}
+\node[anchor=west,font=\scriptsize\bfseries] at (0.3,-0.80) {Shrink $i$, extend $j$};
+\foreach \st [count=\i] in {period,onblock,onblock,remblock,period,newon,onblock,onblock,period,period} {\node[\st,minimum width=0.55cm] at (\i*0.62,-1.35) {\i};}\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+\begin{frame}{GRASP Construction and RCL}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{tikzpicture}\node[codebox,text width=6.5cm,font=\scriptsize]{$S\gets\emptyset$\\
+\textbf{while} $profit<T$:\\
+\quad $C\gets$ feasible candidates\\
+\quad \textbf{if} $C=\emptyset$: \textbf{return} failure\\
+\quad build $RCL$ from $C$\\
+\quad turn ON a random $c\in RCL$\\
+\textbf{return} $S$};\end{tikzpicture}
+
+\smallskip\footnotesize $RCL=\{c\in C: q(c)\le q_{\min}(q_{\max}/q_{\min})^{\alpha}\}$; if $q_{\min}=0$ and $\alpha<1$: $\{c:q(c)=0\}$
+\end{column}
+\begin{column}{0.48\textwidth}\centering
+\begin{tikzpicture}\node[font=\scriptsize] at (2.5,1) {Candidates sorted by $\ln q$ (lower is better)};
+\fill[SlateBg] (0,0) rectangle (5,0.5);\fill[EmeraldGood!40] (0,0) rectangle (1.4,0.5);
+\node[font=\scriptsize] at (0.7,0.25) {RCL};\node[below,font=\scriptsize] at (0,0) {$q_{\min}$};\node[below,font=\scriptsize] at (5,0) {$q_{\max}$};
+\node[font=\scriptsize] at (2.5,-0.9) {$\alpha=0$: greedy \quad $\alpha=1$: random};\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+\begin{frame}{GRASP}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{tikzpicture}\node[codebox,text width=6.5cm,font=\scriptsize]{$best\gets\emptyset$\\
+\textbf{while} time left:\\
+\quad $S\gets$ Construction($\alpha$)\\
+\quad \textbf{if} $S$ feasible:\\
+\quad \quad $S\gets$ LocalSearch($S$)\\
+\quad \quad \textbf{if} $S$ better than $best$: $best\gets S$\\
+\textbf{return} $best$};\end{tikzpicture}
+
+\smallskip\footnotesize Better: less energy, then more profit
+\end{column}
+\begin{column}{0.48\textwidth}\centering
+\begin{tikzpicture}\node[codebox] (a) at (0,0) {Randomized construction};\node[codebox] (b) at (0,-1.3) {Local search (VND)};\node[codebox] (c) at (0,-2.6) {Update best};
+\draw[-{Stealth},thick] (a)--(b);\draw[-{Stealth},thick] (b)--(c);\draw[-{Stealth},thick] (c.west) -- ++(-1.2,0) |- (a.west);\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+\section{Instances and Tuning}
+\begin{frame}{Instance Generation}
+\centering\scriptsize
+\normalsize\begin{itemize}
+\item $L=10$, $U=30$; $P_i,E_i$ uniform integers in $[1,1000]$
+\item $T=\lfloor$half the profit of blocks of $U$ ON + 1 OFF$\rfloor$ (always feasible)
+\item Benchmark: $N=5000,10000,\dots,40000$
+\item Tuning: 5 separate instances, $N=10000$
+\end{itemize}
+\end{frame}
+\begin{frame}{Tuning of $\alpha$ (60 s, 5 instances, 3 seeds)}
+\centering\scriptsize
+\begin{tikzpicture}\begin{axis}[width=0.8\textwidth,height=5cm,symbolic x coords={0,0.001,0.002,0.005,0.01,0.02,0.03,0.05,0.1,0.2},xtick=data,xlabel={$\alpha$},ylabel={Mean gap (\%)},tick label style={font=\scriptsize},label style={font=\scriptsize}]\addplot[blue,mark=*] coordinates {(0,0.0484)(0.001,0.0303)(0.002,0.0116)(0.005,0.0362)(0.01,0.1337)(0.02,0.3812)(0.03,0.5744)(0.05,0.8758)(0.1,1.6219)(0.2,2.3690)};\end{axis}\end{tikzpicture}
+
+Best: $\alpha=0.002$ (mean gap 0.0116\%), better than $\alpha=0$ in 12 of 15 paired runs
+\end{frame}
+\section{Results}
+\begin{frame}{CPLEX (1\% MIP gap, 1800 s limit)}
+\centering\scriptsize
+\begin{tabular}{rrrrr}
+\toprule
+$N$ & Energy & Lower bound & MIP gap (\%) & Time (s) \\
+\midrule
+5000 & 820434 & 814224.6 & 0.757 & 7.05 \\
+10000 & 1612950 & 1610786.3 & 0.134 & 58.92 \\
+15000 & 2408986 & 2404666.3 & 0.179 & 153.45 \\
+20000 & 3217090 & 3216155.9 & 0.029 & 171.75 \\
+25000 & 4025780 & 4019332.3 & 0.160 & 352.00 \\
+30000 & 4834506 & 4830037.3 & 0.092 & 678.06 \\
+35000 & 5642865 & 5637072.6 & 0.103 & 1375.17 \\
+40000 & 6434935 & 6431365.9 & 0.055 & 789.89 \\
+\bottomrule
+\end{tabular}
+\end{frame}
+\begin{frame}{Solution Quality}
+\centering\scriptsize
+\begin{tikzpicture}\begin{axis}[width=0.7\textwidth,height=5.8cm,xlabel={$N$ (thousands)},ylabel={Gap to lower bound (\%)},legend pos=outer north east,legend style={font=\scriptsize},tick label style={font=\scriptsize},label style={font=\scriptsize}]
+\addplot[black,mark=*] coordinates {(5,0.763)(10,0.134)(15,0.180)(20,0.029)(25,0.160)(30,0.093)(35,0.103)(40,0.056)};\addlegendentry{CPLEX}
+\addplot[red,mark=square*] coordinates {(5,0.352)(10,0.343)(15,0.312)(20,0.362)(25,0.349)(30,0.365)(35,0.346)(40,0.407)};\addlegendentry{Greedy}
+\addplot[orange,mark=triangle*] coordinates {(5,0.352)(10,0.340)(15,0.306)(20,0.359)(25,0.349)(30,0.361)(35,0.339)(40,0.394)};\addlegendentry{Greedy+LS}
+\addplot[blue,mark=diamond*] coordinates {(5,0.249)(10,0.270)(15,0.269)(20,0.306)(25,0.316)(30,0.338)(35,0.333)(40,0.378)};\addlegendentry{GRASP}
+\end{axis}\end{tikzpicture}
+
+Gap $=100(E-LB)/LB$
+\end{frame}
+\begin{frame}{Computation Time}
+\centering\scriptsize
+\begin{tikzpicture}\begin{axis}[width=0.7\textwidth,height=5.8cm,xlabel={$N$ (thousands)},ylabel={Time (s)},legend pos=outer north east,legend style={font=\scriptsize},tick label style={font=\scriptsize},label style={font=\scriptsize},ymode=log]
+\addplot[black,mark=*] coordinates {(5,7.05)(10,58.92)(15,153.45)(20,171.75)(25,352.00)(30,678.06)(35,1375.17)(40,789.89)};\addlegendentry{CPLEX}
+\addplot[red,mark=square*] coordinates {(5,0.073)(10,0.239)(15,0.517)(20,0.900)(25,1.355)(30,1.953)(35,2.763)(40,3.760)};\addlegendentry{Greedy}
+\addplot[orange,mark=triangle*] coordinates {(5,0.186)(10,0.647)(15,1.169)(20,1.759)(25,1.906)(30,3.219)(35,4.588)(40,5.475)};\addlegendentry{Greedy+LS}
+\addplot[blue,mark=diamond*] coordinates {(5,30)(10,60)(15,90)(20,120)(25,150)(30,180)(35,210)(40,240)};\addlegendentry{GRASP}
+\end{axis}\end{tikzpicture}
+
+GRASP: fixed budget of $60N/10000$ s
+\end{frame}
+\begin{frame}{Conclusions}
+\centering\scriptsize
+\normalsize\begin{itemize}
+\item All mean heuristic gaps within 0.41\% of the lower bound
+\item Greedy: under 3.8 s; local search adds little
+\item GRASP beats Greedy+LS at every size
+\item CPLEX best on 7 of 8 instances, but much slower on large ones
+\item All 214 solutions passed \texttt{checker.py}
+\end{itemize}
+\end{frame}
+\end{document}
